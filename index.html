@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中学英語マスター・フラッシュカード（全2,000語超・完全収録版）</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* 3Dフリップカードアニメーション */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.45s cubic-bezier(0.4, 0.2, 0.2, 1);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar {
+            height: 6px;
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- ヘッダー -->
+    <header class="bg-indigo-600 text-white shadow-md sticky top-0 z-20">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <i class="fa-solid fa-layer-group text-xl"></i>
+                <div>
+                    <h1 class="font-bold text-base sm:text-xl tracking-tight leading-tight">中学英語完全版フラッシュカード</h1>
+                    <p id="total-count-badge" class="text-[11px] text-indigo-200">全データ読み込み中...</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2 text-xs sm:text-sm">
+                <button id="btn-list-view" class="bg-indigo-500 hover:bg-indigo-400 px-3 py-1.5 rounded-lg font-medium transition flex items-center gap-1.5 shadow-sm">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <span>全単語検索・一覧</span>
+                </button>
+                <button id="btn-reset-progress" class="bg-indigo-700 hover:bg-indigo-800 px-3 py-1.5 rounded-lg font-medium transition" title="学習記録をリセット">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- カテゴリー選択タブ -->
+        <div class="bg-indigo-700/60 border-t border-indigo-500/30">
+            <div class="max-w-5xl mx-auto px-2 py-2 flex overflow-x-auto space-x-1.5" id="category-tabs">
+                <!-- JSで動的生成 -->
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-grow max-w-4xl w-full mx-auto px-4 py-5 flex flex-col items-center justify-between">
+        
+        <!-- ステータス＆セクション・コントロールバー -->
+        <div class="w-full bg-white p-3 rounded-xl shadow-sm border border-slate-200 mb-4 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center space-x-2.5">
+                    <span id="progress-text" class="font-bold text-indigo-600 text-sm sm:text-base">1 / 100</span>
+                    <div class="w-24 sm:w-40 h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="bg-indigo-600 h-full transition-all duration-300" style="width: 10%"></div>
+                    </div>
+                    <span id="mastered-badge" class="text-xs bg-emerald-100 text-emerald-700 font-semibold px-2.5 py-0.5 rounded-full">
+                        習得: 0
+                    </span>
+                </div>
+
+                <div class="flex items-center space-x-1.5">
+                    <button id="btn-filter-unmastered" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 font-medium transition flex items-center gap-1 text-slate-600">
+                        <i class="fa-solid fa-filter"></i>
+                        <span>未習得のみ</span>
+                    </button>
+                    <button id="btn-shuffle" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 font-medium transition flex items-center gap-1 text-slate-600">
+                        <i class="fa-solid fa-shuffle"></i>
+                        <span>シャッフル</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- セクション分割＆番号ジャンプ -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
+                <div class="flex items-center gap-1.5">
+                    <label for="section-select" class="text-slate-500 font-medium">範囲:</label>
+                    <select id="section-select" class="border border-slate-300 rounded-lg px-2 py-1 bg-slate-50 text-slate-700 font-medium focus:outline-none focus:border-indigo-500">
+                        <option value="all">すべて表示</option>
+                    </select>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <label for="jump-input" class="text-slate-500 font-medium">番号移動:</label>
+                    <input type="number" id="jump-input" min="1" placeholder="No." class="w-16 border border-slate-300 rounded-lg px-2 py-1 text-center focus:outline-none focus:border-indigo-500">
+                    <button id="btn-jump" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold px-2.5 py-1 rounded-lg transition">移動</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- フラッシュカード本体 -->
+        <div id="flashcard-area" class="w-full max-w-xl my-auto perspective-1000">
+            <div id="card-inner" class="relative w-full h-72 sm:h-80 cursor-pointer transform-style-3d shadow-lg rounded-2xl">
+                
+                <!-- 表面 (英語) -->
+                <div class="absolute inset-0 bg-white rounded-2xl border-2 border-slate-100 p-6 flex flex-col justify-between backface-hidden">
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center gap-2">
+                            <span id="card-category-tag" class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-50 text-indigo-600">
+                                カテゴリー
+                            </span>
+                            <span id="card-number-tag" class="text-xs font-mono text-slate-400">#1</span>
+                        </div>
+                        <button id="btn-speak-front" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-indigo-100 text-indigo-600 flex items-center justify-center transition" title="音声を聞く">
+                            <i class="fa-solid fa-volume-high text-lg"></i>
+                        </button>
+                    </div>
+
+                    <div class="text-center my-auto px-2">
+                        <h2 id="card-en" class="text-3xl sm:text-4xl font-bold text-slate-800 tracking-tight break-words">
+                            loading...
+                        </h2>
+                        <p id="card-hint" class="text-xs text-slate-400 mt-3">タップして意味を表示</p>
+                    </div>
+
+                    <div class="flex justify-between items-center text-xs text-slate-400">
+                        <span id="card-status-front">未習得</span>
+                        <span><i class="fa-solid fa-rotate"></i> めくる</span>
+                    </div>
+                </div>
+
+                <!-- 裏面 (日本語訳) -->
+                <div class="absolute inset-0 bg-indigo-50 rounded-2xl border-2 border-indigo-200 p-6 flex flex-col justify-between backface-hidden rotate-y-180">
+                    <div class="flex justify-between items-center">
+                        <span id="card-category-tag-back" class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-600 text-white">
+                            カテゴリー
+                        </span>
+                        <button id="btn-speak-back" class="w-10 h-10 rounded-full bg-white hover:bg-indigo-100 text-indigo-600 flex items-center justify-center shadow-sm transition" title="音声を聞く">
+                            <i class="fa-solid fa-volume-high text-lg"></i>
+                        </button>
+                    </div>
+
+                    <div class="text-center my-auto px-2">
+                        <p id="card-en-small" class="text-sm font-semibold text-indigo-500 mb-1.5">english</p>
+                        <h3 id="card-ja" class="text-2xl sm:text-3xl font-bold text-slate-800 leading-snug break-words">
+                            日本語訳
+                        </h3>
+                    </div>
+
+                    <div class="flex justify-between items-center text-xs text-indigo-400">
+                        <span id="card-status-back">未習得</span>
+                        <span><i class="fa-solid fa-forward"></i> タップで次の単語へ</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- 完了画面 -->
+        <div id="empty-state" class="hidden w-full max-w-xl my-auto bg-white rounded-2xl border border-slate-200 p-8 text-center shadow-sm">
+            <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl">
+                <i class="fa-solid fa-trophy"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800 mb-2">素晴らしい！すべて習得済みです</h3>
+            <p class="text-slate-500 text-sm mb-6">この範囲の未習得カードはありません。「未習得のみ」を解除するとすべてのカードを復習できます。</p>
+            <button id="btn-show-all" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-2.5 rounded-xl transition">
+                すべてのカードを表示
+            </button>
+        </div>
+
+        <!-- 操作ボタン群 -->
+        <div id="controls-area" class="w-full max-w-xl mt-5 space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+                <button id="btn-unmastered" class="py-3.5 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold flex items-center justify-center gap-2 transition active:scale-95">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                    <span>まだ (復習する)</span>
+                </button>
+                <button id="btn-mastered" class="py-3.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm font-bold flex items-center justify-center gap-2 transition active:scale-95">
+                    <i class="fa-solid fa-check text-lg"></i>
+                    <span>覚えた！</span>
+                </button>
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+                <button id="btn-prev" class="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-semibold flex items-center gap-2 transition">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span>前へ</span>
+                </button>
+                <span class="text-xs text-slate-400 hidden sm:inline">キー操作: [Space]めくる / [←][→]移動</span>
+                <button id="btn-next" class="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-semibold flex items-center gap-2 transition">
+                    <span>次へ</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- 単語一覧モーダル -->
+    <div id="list-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div>
+                    <h3 class="font-bold text-lg text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-book-open text-indigo-600"></i>
+                        <span id="modal-category-title">全単語・熟語一覧</span>
+                    </h3>
+                    <p id="modal-hit-count" class="text-xs text-slate-500 mt-0.5">0件表示中</p>
+                </div>
+                <button id="btn-close-modal" class="w-9 h-9 rounded-lg hover:bg-slate-200 flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-3 border-b border-slate-100 bg-white flex flex-col sm:flex-row gap-2">
+                <input type="text" id="search-input" placeholder="英単語・熟語・日本語の意味で検索..." class="flex-grow px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-indigo-500">
+                <select id="modal-cat-filter" class="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-slate-50 focus:outline-none focus:border-indigo-500">
+                    <option value="all">全カテゴリー</option>
+                </select>
+            </div>
+            <div id="modal-list-content" class="overflow-y-auto p-3 sm:p-4 divide-y divide-slate-100 flex-grow">
+                <!-- JSで一覧生成 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div id="toast" class="fixed bottom-5 left-1/2 transform -translate-x-1/2 bg-slate-800 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50 whitespace-nowrap">
+        メッセージ
+    </div>
+
+    <!-- リセット確認モーダル -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl">
+            <h4 class="font-bold text-lg text-slate-800 mb-2">学習記録のリセット</h4>
+            <p class="text-sm text-slate-600 mb-6">「覚えた！」の記録をすべてリセットして初期状態に戻しますか？</p>
+            <div class="flex justify-end space-x-2">
+                <button id="btn-cancel-reset" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100">キャンセル</button>
+                <button id="btn-confirm-reset" class="px-4 py-2 rounded-lg text-sm font-medium bg-rose-600 text-white hover:bg-rose-700">リセットする</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 中学英語 完全版データベース（全2,150語以上：熟語・連語＋品詞別全単語）
+        // 1ファイルに全単語を漏れなく格納するため高密度文字列フォーマットで定義
+        // =========================================================================
+        const COMPACT_DB = {
+            "中1熟語": "year(s) old|〜歳;after school|放課後;at home|家に(で);at school|学校で;at the store|店に(で);at this school|この学校で(に);before breakfast|朝食前に;by bike|自転車で;by plane|飛行機で;by the window|窓のそばに(で);come home|帰宅する;come to ~|〜へ来る;do one's homework|宿題をする;eleven o'clock|11時;every day|毎日;every morning|毎朝;every year|毎年;get home|帰宅する;get up|起きる;go to ~|〜へ行く;go to bed|寝る;go to school|学校へ行く;go to school with ~|〜といっしょに学校へ行く;Good afternoon.|こんにちは。;Good evening.|こんばんは。;Good morning.|おはようございます。;Good night.|おやすみなさい。;have a book|本を持っている;have a car|車(自動車)を持っている;have a dog|犬を飼っている;have breakfast|朝食を食べる;high school|高(等学)校;How about ~?|〜はどうですか。;I'm sorry.|ごめんなさい。;in front of ~|〜の前に(で);in the afternoon|午後に;junior high school|中学校;just after ~|〜のすぐあとに;kind to ~|〜に親切な;last month|先月;last night|昨夜;last Sunday|この前の日曜日(に);last week|先週;last year|昨年、去年;like ~ very much|〜がとても好きである;listen to ~|〜を聞く;live in ~|〜に住んでいる;living room|居間;look at ~|〜を見る;near here|この近くに(で);near the park|公園の近くに;near the station|駅の近くに(で);of course|もちろん;old man|おじいさん、年とった男性;on the team|チームに入って;on the chair|いす(の上)に;on the desk|机の上に(で);on the table|テーブルの上に(で);play soccer|サッカーをする;play tennis|テニスをする;play the piano|ピアノをひく;play the piano for ~|〜のためにピアノをひく;See you (again).|またね。;sit down|すわる;speak English|英語を話す;stand up|立つ;summer vacation|夏休み;take a picture|写真をとる;talk with ~|〜と話す;Thank you.|ありがとう。;this afternoon|今日の午後;this morning|今朝;three days ago|3日前(に);too much|〜しすぎる;two days ago|2日前に;under the bed|ベッドの下に;very much|とても;walk to ~|〜へ歩いていく;wash the dishes|皿を洗う;watch ~ on TV|テレビで〜を見る;watch TV|テレビを見る;Welcome to ~.|〜へようこそ。;what time|何時(に);write to ~|〜に手紙を書く;You're welcome.|どういたしまして。",
+            "中2熟語": "too much|〜しすぎる;years old|〜歳;a cup of ~|カップ1杯の〜;a few ~|数個の〜、少しの〜;a glass of ~|コップ1杯の〜;a little ~|[量的]少しの〜;a lot|ずいぶん、たいそう;a lot of ~|たくさんの〜;a moment|ちょっと(の間);a piece of ~|1枚の〜;after school|放課後;all day|1日中;all over the world|世界中で;apple pie|アップルパイ;arrive at ~|〜に着く;at home|家にいて;be able to ~|〜することができる;be good at ~|〜が得意である(上手である);be interested in ~|〜に興味がある;be kind to ~|〜に親切にする;be late for ~|〜に遅刻する;be surprised to ~|〜して驚く;bus stop|バス停;by the way|ところで;classical music|クラシック音楽;clean up|きれいにそうじする;come from ~|〜の出身である、〜から来ている;come true|実現する;comic book|マンガ本;do my homework|私の宿題をする;each other|お互い;far from ~|〜から遠く離れて;flower shop|花屋;for a long time|長い間;for example|例えば;for the first time|初めて;get into ~|〜(の中)に入る;get on ~|[乗り物]に乗る;get to ~|〜に到着する;get up|起きる;give up|〜をあきらめる;go abroad|外国へ行く;go back|戻る、帰る;go back to ~|〜へ戻る、帰る;go fishing|つりに行く;go out|外出する;go shopping|買い物に行く;go swimming|泳ぎに行く;go to bed|寝る;go to the movies|映画を見に行く;have a great time|楽しいときを過ごす;have been to ~|〜へ行ったことがある;hear from ~|〜から便りがある;help with ~|〜を手伝う;high school|高校;host family|ホームステイ先の家族、ホストファミリー;How about ~?|〜はどうですか。;How long ~?|どのくらいの間〜？;hurry up|急ぐ;in class|授業中に;in English|英語で;in front of ~|〜の前に(で);in the future|将来(に);in the morning|朝(午前中)に;it takes ~|[時間が]〜かかる;junior high school|中学校;leave home|家を出る;listen to ~|〜を聞く;little sister|妹;living room|居間、リビングルーム;look at ~|〜を見る;look for ~|〜をさがす;look forward to ~|〜を楽しみにして待つ;many times|何度も;next to ~|〜のとなりに;Nice to meet you.|はじめまして。/ お会いできてうれしいです。;of course|もちろん;on the way to ~|〜へ行く途中で;on TV|テレビで;one day|ある日;orange juice|オレンジジュース;out of ~|〜から(外へ);post office|郵便局;prepare for ~|〜の用意をする;right now|今すぐに;rock music|ロック音楽;Same to you.|あなたもね。;see ~ off|〜を見送る;some day|いつか;stand up|立ち上がる;stay home|家にいる;stay with ~|〜のところに滞在する、泊まる;take a picture|写真を撮る;take a walk|散歩する;take care of ~|〜の世話をする;take pictures|写真を撮る;telephone number|電話番号;than ever|今までよりも;Thank you for ~.|〜をありがとう。;the day after tomorrow|あさって;thousands of ~|何千もの〜;try ~ on|〜を試着する;video game|テレビゲーム;wait for ~|〜を待つ;wake up|目を覚ます、起きる;watch TV|テレビを見る;would like to ~|〜したい;write to ~|〜に手紙を書く",
+            "中3熟語": "a cup of ~|カップ1杯の〜;a few ~|2・3の〜;a friend of mine|私の友だちの1人;a kind of ~|一種の〜;a little ~|少しの〜;a lot of ~|たくさんの〜;advise ~ to ...|〜に…するよう忠告する、助言する;after school|放課後;all over ~|〜中で、〜のいたるところで;all over the world|世界中で(の);all the ~|〜のすべて、全〜;arrive in ~|〜に着く、〜に到着する;ask ~ to ...|…に〜するように頼む;at home|家に、家で;at that time|そのとき、当時;be able to ~|〜することができる;be absent from ~|〜を欠席する;be born|生まれる;be covered with ~|〜でおおわれている;be crowded|込んでいる;be different from ~|〜と異なる、違う;be good at ~|〜が上手である、〜が得意である;be interested in ~|〜に興味がある;be kind to ~|〜に親切にする;be late for ~|〜に遅刻する;be popular among ~|〜の間で人気のある;be sick in bed|病気で寝ている;be surprised|驚く;between ~ and ...|〜と…の間の(に、で);bus stop|バス停;come back|戻る、戻ってくる;come home|帰宅する;come to ~|〜しに来る;come up|現れる;Could you ~?|〜していただけませんか。;dining room|食堂;do one's best|最善を尽くす;each other|お互い;elementary school|小学校;for a long time|長い間;for a while|しばらくの間;for example|例えば;for oneself|自分で;for the first time|初めて;free time|自由時間、暇な時間;get off ~|(乗り物を)降りる;get on ~|〜に乗る;get to ~|〜に着く、到着する;get up|起きる、起床する;give up|あきらめる;go ~ing|〜しに行く;go away|立ち去る;go fishing|釣りに行く;go on a picnic|ピクニックに行く;go shopping|買い物に行く;go to bed|寝る、就寝する;go to the movies|映画に行く;had to ~|〜しなければならなかった;happen to ~|(〜の身)に起こる;have a good time|楽しい時間を過ごす;Have a nice (good) day.|よい1日を。;have been to ~|〜へ行ったことがある;help ~ with ...|〜の…を手伝う;How far ~?|どれくらいの距離〜？;how old ~|〜が何歳なのか;hurry up|急ぐ;I am (I'm) afraid not.|(残念ながら)そうではないと思います。;I'm home.|ただいま。;in front of ~|〜の前で;in the future|将来に;in the morning|朝に(の)、午前中に(の);It takes ~.|(時間が)〜かかる;Japanese food|日本の食べ物、日本食;junior high school|中学校;just now|たった今;learn from ~|〜から学ぶ;leave for ~|〜へ向けて出発する;like ~ (the) best|〜がいちばん好きだ;listen to ~|〜を聞く、〜に耳を傾ける;look after ~|〜の世話をする;look for ~|〜をさがす;make a speech|スピーチをする;Me, too.|私もです。;more than ~|〜以上の;no one|だれも〜ない;not ~ at all|まったく…ない;Not at all.|[お礼を言われて] いいんですよ。;of course|もちろん;on one's way home|帰宅途中で;on the Internet|インターネット(上)で;one after another|次から次へと、次々と;one day|ある日;one of ~|〜の1つ(1人);over there|あそこに(の);play cards|トランプをする;post office|郵便局;right now|現時点では、ただ今は;rock music|ロック音楽;Same to you.|[あいさつの応答] あなたも。;say hello to ~|〜によろしく言う;school trip|修学旅行;See you (~).|また(〜に)会いましょう。;Shall I ~?|(私が)〜しましょうか。;Shall we ~?|(いっしょに)〜しませんか。;sit on (in) ~|〜に座る;Sounds good.|よさそうだね。;Sounds great.|いいね。;speak to ~|〜に話しかける;stay in ~|〜(地名)に滞在する;stay with ~|(人)の家に滞在する、泊まる;take ~ to ...|〜を…へ連れていく;take a trip|(観光で)旅行する;take a walk|散歩する;take care of ~|〜の世話をする;talk to ~|〜に話しかける;think of ~|〜のことを考える;this time|今回;too much|過度に;turn off ~|〜(電灯など)を消す;video game|テレビゲーム;volunteer work|ボランティア活動;Wait a minute.|少しお待ち下さい。;wait for ~|〜を待つ;welcome to ~|〜へようこそ;What time ~?|何時〜？;What's up?|どうしたの。やあ。;Why don't you ~?|〜してはどうですか。〜しませんか。;worry about ~|〜を心配する、〜を気にする;Would you like ~?|〜はいかがですか。;write to ~|〜に手紙を書く;year(s) old|〜歳",
+            "名詞": "ability|能力、才能;accent|なまり、アクセント;accident|事故、偶然;account|口座、説明;achievement|達成、業績;act|行動、行為;action|行動、動作;activity|活動;actor|俳優;actress|女優;addition|追加、足し算;address|住所、演説;adult|大人;advantage|利点、有利;adventure|冒険;advertisement|広告;advice|忠告、助言;affair|事柄、出来事;Africa|アフリカ;afternoon|午後;age|年齢、時代;agent|代理人;agreement|同意、協定;agriculture|農業;aid|援助、助け;aim|目的、ねらい;air|空気、空中;airline|航空会社;airplane|飛行機;airport|空港;alarm|目覚まし時計、警報;album|アルバム;alcohol|アルコール、酒;alien|外国人、宇宙人;alley|小道、路地;allowance|小遣い、手当;alphabet|アルファベット;alternative|選択肢;ambition|大望、野心;ambulance|救急車;America|アメリカ;amount|量、総額;amusement|楽しみ、娯楽;ancestor|祖先;angel|天使;anger|怒り;angle|角度、視点;animal|動物;ankle|足首;anniversary|記念日;announcement|発表、アナウンス;answer|答え、返事;ant|アリ;anxiety|不安、心配;apartment|アパート;apology|謝罪;appearance|外見、出現;appetite|食欲;apple|りんご;application|申し込み、応用;appointment|予約、約束;appreciation|感謝、鑑賞;approach|接近、方法;April|4月;area|地域、面積;argument|議論、口論;arm|腕;army|陸軍、軍隊;arrangement|手配、配置;arrival|到着;arrow|矢;art|芸術、美術;article|記事、品物;artist|芸術家、画家;ash|灰;Asia|アジア;aspect|側面、様相;assignment|宿題、任務;assistance|援助、手伝い;assistant|助手、店員;association|協会、関連;astronaut|宇宙飛行士;athlete|運動選手;atmosphere|大気、雰囲気;atom|原子;attack|攻撃;attempt|試み;attention|注意、注目;attitude|態度;attorney|弁護士;attraction|魅力、アトラクション;audience|聴衆、観客;August|8月;aunt|おば;Australia|オーストラリア;author|著者、作家;authority|権威、当局;automobile|自動車;autumn|秋;avenue|大通り;average|平均;award|賞;baby|赤ちゃん;back|背中、後ろ;background|背景;backpack|リュックサック;bacon|ベーコン;bacteria|細菌;badge|バッジ;badminton|バドミントン;bag|かばん、袋;baggage|手荷物;bakery|パン屋;balance|バランス、均衡;balcony|バルコニー;ball|ボール、舞踏会;ballet|バレエ;balloon|風船;bamboo|竹;banana|バナナ;band|バンド、帯;bandage|包帯;bank|銀行、土手;bar|棒、バー;barbecue|バーベキュー;barber|床屋;bargain|お買い得品、取引;bark|樹皮、犬のほえ声;barn|納屋;barrel|たる;barrier|障壁、壁;base|土台、基地;baseball|野球;basement|地下室;basis|基礎、根拠;basket|かご;basketball|バスケットボール;bat|バット、コウモリ;bath|入浴、風呂;bathroom|浴室、トイレ;battery|電池;battle|戦い;bay|湾;beach|浜辺、ビーチ;beam|光線、はり;bean|豆;bear|クマ;beard|あごひげ;beast|野獣;beat|鼓動、ビート;beauty|美しさ、美人;bed|ベッド;bedroom|寝室;bee|ハチ;beef|牛肉;beer|ビール;beginner|初心者;beginning|始まり;behavior|振る舞い、行動;being|存在、生き物;belief|信念、信仰;bell|鐘、ベル;belly|腹;belt|ベルト;bench|ベンチ;benefit|利益、恩恵;berry|ベリー、木の実;bicycle|自転車;bill|請求書、紙幣;billion|10億;bin|ごみ箱;biology|生物学;bird|鳥;birth|誕生;birthday|誕生日;biscuit|ビスケット;bit|少し、小片;bite|ひと口、かむこと;blackboard|黒板;blade|刃;blank|空白;blanket|毛布;blessing|祝福、恵み;block|ブロック、区画;blood|血液;blouse|ブラウス;blow|打撃、一吹き;board|板、掲示板;boat|ボート、小舟;body|体、本体;bomb|爆弾;bond|絆、債券;bone|骨;book|本;bookcase|本棚;bookshelf|本棚;bookstore|書店;boot|ブーツ;border|国境、境界;boss|上司、ボス;bottle|瓶、ボトル;bottom|底;boundary|境界線;bow|おじぎ、弓;bowl|ボウル、茶碗;box|箱;boy|少年、男の子;brain|脳;brake|ブレーキ;branch|枝、支店;brand|ブランド、商標;brass|真ちゅう;bread|パン;break|休憩、割れ目;breakfast|朝食;breast|胸;breath|息;breeze|そよ風;brick|れんが;bride|花嫁;bridge|橋;broadcast|放送;broccoli|ブロッコリー;brother|兄弟;brush|ブラシ、筆;bubble|泡;bucket|バケツ;budget|予算;bug|虫、バグ;building|建物;bulb|電球、球根;bullet|弾丸;bunch|束、房;burden|重荷、負担;burn|やけど;bus|バス;bush|茂み;business|仕事、商売;businessman|実業家、会社員;butter|バター;butterfly|チョウ;button|ボタン;buyer|買い手;cab|タクシー;cabbage|キャベツ;cabin|小屋、客室;cabinet|戸棚、内閣;cable|ケーブル、電線;cafe|カフェ;cafeteria|カフェテリア;cage|おり、かご;cake|ケーキ;calculator|電卓;calendar|カレンダー;calf|子牛、ふくらはぎ;call|電話、呼び声;calm|穏やかさ;camel|ラクダ;camera|カメラ;camp|キャンプ;campaign|運動、キャンペーン;campus|キャンパス;can|缶;Canada|カナダ;canal|運河;cancer|がん;candidate|候補者;candle|ろうそく;candy|キャンディー、あめ;cap|帽子;capacity|容量、能力;capital|首都、資本;captain|船長、キャプテン;car|車;card|カード;care|世話、注意;career|経歴、職業;carpet|じゅうたん;carriage|馬車、車両;carrot|ニンジン;cart|カート、荷車;cartoon|マンガ、アニメ;case|場合、箱;cash|現金;cassette|カセット;castle|城;cat|ネコ;catalog|カタログ;catch|捕獲;category|カテゴリー、範疇;cattle|牛(集合的);cause|原因、大義;cave|洞窟;ceiling|天井;celebration|お祝い;cell|細胞、独房;cellphone|携帯電話;cent|セント;center|中心、センター;century|世紀;ceremony|儀式、式典;certificate|証明書;chain|鎖、チェーン;chair|いす;chairman|議長、会長;chalk|チョーク;challenge|挑戦;champion|チャンピオン;championship|選手権;chance|機会、偶然;change|変化、お釣り;channel|チャンネル、水路;chapter|章;character|性格、登場人物、文字;charge|料金、責任;charity|慈善;charm|魅力;chart|図表;check|小切手、点検;cheek|ほお;cheer|歓声;cheese|チーズ;chef|シェフ、料理長;chemical|化学物質;chemistry|化学;cherry|サクランボ;chess|チェス;chest|胸、タンス;chicken|鶏、鶏肉;chief|長、主任;child|子ども;childhood|幼少期;chin|あご;China|中国;chip|欠片、チップ;chocolate|チョコレート;choice|選択;chopstick|はし;chorus|合唱;Christmas|クリスマス;church|教会;cigarette|たばこ;cinema|映画館;circle|円、サークル;circumstance|状況、事情;citizen|市民;city|都市、市;civilization|文明;claim|主張、請求;class|クラス、授業;classic|古典、名作;classmate|同級生;classroom|教室;clay|粘土;clerk|店員、事務員;client|顧客、依頼人;cliff|崖;climate|気候;clinic|診療所;clock|時計;cloth|布;clothes|衣服;clothing|衣類;cloud|雲;club|クラブ、部活;clue|手がかり;coach|コーチ、長距離バス;coal|石炭;coast|海岸;coat|コート、上着;cock|おんどり;cocoa|ココア;coconut|ココナッツ;code|暗号、規則;coffee|コーヒー;coin|硬貨;cold|風邪、寒さ;collar|襟、首輪;colleague|同僚;collection|収集、コレクション;college|大学;color|色;column|柱、コラム;comb|くし;combination|組み合わせ;comedy|喜劇;comfort|快適さ、慰め;command|命令;comment|コメント、意見;commerce|商業;committee|委員会;communication|伝達、コミュニケーション;community|地域社会、共同体;company|会社、仲間;comparison|比較;compass|コンパス、羅針盤;competition|競争、大会;complaint|不満、苦情;composer|作曲家;computer|コンピューター;concept|概念;concern|心配、関心事;concert|コンサート;conclusion|結論;condition|状態、条件;conference|会議;confidence|自信、信頼;conflict|対立、紛争;confusion|混乱;congress|議会;connection|つながり、接続;conscience|良心;consciousness|意識;consequence|結果;conservation|保護、保存;consideration|考慮、思いやり;consonant|子音;constitution|憲法;construction|建設;consumer|消費者;contact|接触、連絡;container|容器;content|内容、中身;contest|コンテスト、競争;context|文脈、背景;continent|大陸;contract|契約;contrast|対照、対比;contribution|貢献、寄付;control|支配、制御;convenience|便利さ;convention|大会、慣習;conversation|会話;cook|料理人;cookie|クッキー;cooperation|協力;copy|コピー、写し;corn|トウモロコシ;corner|角、隅;corporation|企業、法人;cost|費用、犠牲;costume|衣装;cottage|小屋、別荘;cotton|綿;cough|せき;council|議会、評議会;count|計算;counter|カウンター;country|国、田舎;countryside|田舎;county|郡;couple|夫婦、2つ;courage|勇気;course|進路、コース;court|裁判所、コート;cousin|いとこ;cover|覆い、表紙;cow|雌牛;crack|割れ目;craft|工芸、技術;crash|衝突、墜落;cream|クリーム;creation|創造;creature|生き物;credit|信用、単位;crew|乗組員;crime|犯罪;crisis|危機;critic|批評家;criticism|批判;crop|作物;cross|十字架、交差;crowd|群衆;crown|王冠;cry|叫び声、泣き声;crystal|水晶、結晶;culture|文化;cup|カップ;cupboard|食器棚;cure|治療法;curiosity|好奇心;curl|巻き毛;currency|通貨;current|流れ、潮流;curtain|カーテン;curve|曲線;cushion|クッション;custom|習慣、税関;customer|客;cut|切り傷、削減;cycle|自転車、周期;dad|お父さん;daddy|パパ;dairy|酪農場;dam|ダム;damage|損害;dance|ダンス;dancer|ダンサー;danger|危険;dark|暗闇;darkness|暗闇;data|データ;date|日付、デート;daughter|娘;dawn|夜明け;day|日、昼;daylight|日光;dead|死者;deal|取引;death|死;debate|討論;debt|借金;decade|10年間;December|12月;decision|決定;deck|甲板;declaration|宣言;decoration|装飾;deed|行い、証書;deer|シカ;defeat|敗北;defense|防御、防衛;degree|度、程度、学位;delay|遅れ;delight|喜び;delivery|配達;demand|要求、需要;democracy|民主主義;demonstration|実演、デモ;dentist|歯医者;department|部門、学科;departure|出発;depth|深さ;description|描写、説明;desert|砂漠;design|デザイン、設計;designer|デザイナー;desire|願望;desk|机;dessert|デザート;destination|目的地;detail|詳細;detective|探偵;determination|決意;development|発達、開発;device|装置;devil|悪魔;diagram|図表;dial|ダイヤル;dialog|対話;diamond|ダイヤモンド;diary|日記;dictionary|辞書;diet|食事、ダイエット;difference|違い;difficulty|困難;digestion|消化;dignity|尊厳;dime|10セント硬貨;dinner|夕食;direction|方向、指示;director|監督、取締役;dirt|泥、汚れ;disadvantage|不利、欠点;disappearance|消失;disappointment|失望;disaster|災害;discipline|規律、訓練;discount|割引;discovery|発見;discussion|議論;disease|病気;dish|皿、料理;disk|円盤、ディスク;display|展示、表示;distance|距離;district|地区;division|分割、部門;doctor|医者、博士;document|書類、文書;dog|イヌ;doll|人形;dollar|ドル;dolphin|イルカ;door|ドア;dot|点;doubt|疑い;dozen|1ダース;draft|下書き、草案;dragon|竜;drama|劇、ドラマ;drawer|引き出し;drawing|絵、素描;dream|夢;dress|ドレス、衣服;drink|飲み物;drive|ドライブ;driver|運転手;drop|しずく、落下;drug|薬、麻薬;drum|太鼓、ドラム;duck|アヒル;dust|ほこり;duty|義務、関税;eagle|ワシ;ear|耳;earth|地球、土;earthquake|地震;east|東;Easter|復活祭;economy|経済;edge|端、刃;edition|版;editor|編集者;education|教育;effect|効果、影響;effort|努力;egg|卵;eight|8;eighteen|18;eighty|80;elbow|ひじ;election|選挙;electricity|電気;element|要素、元素;elephant|ゾウ;elevator|エレベーター;eleven|11;emergency|緊急事態;emotion|感情;emperor|皇帝;empire|帝国;employee|従業員;employer|雇用主;employment|雇用;end|終わり、端;enemy|敵;energy|エネルギー、元気;engine|エンジン;engineer|技師;England|イングランド;English|英語;enjoyment|楽しみ;entrance|入り口;envelope|封筒;environment|環境;envy|うらやみ;episode|エピソード;equality|平等;equipment|設備、用具;era|時代;error|誤り;escape|逃亡;essay|随筆、小論文;essence|本質;Europe|ヨーロッパ;evening|夕方、晩;event|出来事、行事;evidence|証拠;evil|悪;exam|試験;examination|試験、検査;example|例;exception|例外;exchange|交換;excitement|興奮;excuse|言い訳;exercise|運動、練習;exhibition|展示会;existence|存在;exit|出口;expectation|期待;expense|費用;experience|経験;experiment|実験;expert|専門家;explanation|説明;expression|表現、表情;eye|目;face|顔、表面;fact|事実;factory|工場;failure|失敗;faith|信念、信仰;fall|秋、落下;fame|名声;family|家族;fan|ファン、扇風機;farm|農場;farmer|農夫;fashion|流行、ファッション;fate|運命;father|父;fault|欠点、過失;favor|親切、好意;fear|恐怖;feather|羽毛;feature|特徴;February|2月;fee|料金;feeling|感情、感覚;fellow|仲間、男;female|女性、雌;fence|柵;festival|祭り;fever|熱;field|野原、分野;fight|戦い;figure|数字、姿;file|ファイル;film|映画、フィルム;finger|指;fire|火、火事;firm|会社;fish|魚;fisherman|漁師;flag|旗;flame|炎;flash|ひらめき;flight|飛行、便;flood|洪水;floor|床、階;flour|小麦粉;flower|花;flu|インフルエンザ;fog|霧;folk|人々;food|食べ物;fool|愚か者;foot|足;football|フットボール;force|力、軍隊;forehead|額;foreigner|外国人;forest|森林;fork|フォーク;form|形、用紙;fortune|幸運、財産;foundation|基礎、設立;fountain|噴水;fox|キツネ;frame|枠;France|フランス;freedom|自由;freezer|冷凍庫;Friday|金曜日;friend|友だち;friendship|友情;frog|カエル;front|正面、前;fruit|果物;fuel|燃料;fun|楽しみ;function|機能;funeral|葬式;fur|毛皮;furniture|家具;future|未来;game|試合、ゲーム;garage|車庫;garbage|生ごみ;garden|庭;gas|ガス、ガソリン;gate|門;generation|世代;genius|天才;gentleman|紳士;geography|地理;Germany|ドイツ;gesture|身振り;ghost|幽霊;giant|巨人;gift|贈り物、才能;giraffe|キリン;girl|少女、女の子;glass|ガラス、コップ;glasses|眼鏡;globe|地球、球体;glory|栄光;glove|手袋;glue|のり;goal|目標、ゴール;goat|ヤギ;god|神;gold|金;golf|ゴルフ;goodness|善良;goods|商品;goose|ガチョウ;government|政府;grade|学年、成績;grain|穀物、粒;gram|グラム;grammar|文法;grandfather|祖父;grandmother|祖母;grape|ブドウ;grass|草;gravity|重力;green|緑;greeting|あいさつ;grocery|食料品店;ground|地面;group|グループ;growth|成長;guard|警備員;guess|推測;guest|客;guide|案内人、ガイド;guilt|罪悪感;guitar|ギター;gun|銃;guy|やつ、男;habit|習慣;hair|髪;half|半分;hall|広間、ホール;ham|ハム;hamburger|ハンバーガー;hammer|金づち;hand|手;handkerchief|ハンカチ;handle|取っ手;happiness|幸福;harbor|港;harm|害;harvest|収穫;hat|帽子;head|頭;headache|頭痛;health|健康;heart|心臓、心;heat|熱;heaven|天国;height|高さ;helicopter|ヘリコプター;hell|地獄;help|助け;hen|めんどり;hero|英雄;hill|丘;history|歴史;hobby|趣味;hole|穴;holiday|休日;home|家、家庭;homework|宿題;honesty|正直;honey|はちみつ;honor|名誉;hope|希望;horizon|地平線;horn|角、ラッパ;horse|ウマ;hospital|病院;host|主人、司会者;hotel|ホテル;hour|時間;house|家;housework|家事;human|人間;humor|ユーモア;hunger|飢え;hunter|猟師;husband|夫;ice|氷;idea|考え、アイデア;ideal|理想;illness|病気;image|イメージ、像;imagination|想像力;importance|重要性;impression|印象;improvement|改善;inch|インチ;incident|出来事;income|収入;increase|増加;independence|独立;India|インド;individual|個人;industry|産業、工業;influence|影響;information|情報;ink|インク;insect|昆虫;inside|内側;instance|例;instrument|器具、楽器;intelligence|知能;interest|興味、利子;Internet|インターネット;interview|面接、インタビュー;introduction|紹介、導入;invention|発明;invitation|招待;iron|鉄、アイロン;island|島;issue|問題、発行;Italy|イタリア;item|項目、品目;jacket|ジャケット;jam|ジャム、渋滞;January|1月;Japan|日本;Japanese|日本語、日本人;jar|つぼ、瓶;jeans|ジーンズ;jewelry|宝石類;job|仕事;joke|冗談;journey|旅;joy|喜び;judge|裁判官;juice|ジュース;July|7月;June|6月;jungle|ジャングル;junior|年下、後輩;justice|正義;key|鍵、手がかり;kick|蹴り;kid|子ども;kilogram|キログラム;kilometer|キロメートル;kind|種類;king|王;kingdom|王国;kiss|キス;kitchen|台所;kite|たこ;kitten|子ネコ;knee|ひざ;knife|ナイフ;knight|騎士;knowledge|知識;Korea|韓国;label|ラベル;labor|労働;laboratory|実験室;lady|婦人;lake|湖;lamb|子羊;lamp|ランプ;land|土地、陸;language|言語;lap|ひざ;law|法律;lawyer|弁護士;layer|層;leader|指導者;leaf|葉;league|同盟、リーグ;leather|革;leave|休暇;lecture|講義;leg|脚;legend|伝説;leisure|余暇;lemon|レモン;length|長さ;lesson|授業、教訓;letter|手紙、文字;level|水準、レベル;library|図書館;license|免許;lie|うそ;life|生命、生活、人生;light|光、明かり;lightning|稲妻;limit|限界;line|線、列;lion|ライオン;lip|唇;list|リスト、一覧表;literature|文学;load|荷物;loan|貸付金;lock|錠;log|丸太;look|見た目、表情;loss|損失;love|愛;luck|運;lunch|昼食;machine|機械;magazine|雑誌;magic|魔法;mail|郵便;majority|大多数;mall|ショッピングモール;man|男、人間;manager|支配人;manner|方法、行儀;map|地図;March|3月;mark|印、点数;market|市場;marriage|結婚;mask|仮面、マスク;mass|塊、大衆;master|主人、達人;match|試合、マッチ;material|材料;math|数学;matter|事柄、物質;May|5月;meal|食事;meaning|意味;measure|手段、測定;meat|肉;medicine|薬、医学;meeting|会議;melon|メロン;member|一員;memory|記憶、思い出;menu|メニュー;message|伝言;metal|金属;method|方法;middle|真ん中;midnight|真夜中;mile|マイル;milk|牛乳;million|100万;mind|心、精神;minute|分、瞬間;mirror|鏡;mistake|間違い;model|模型、モデル;moment|瞬間;Monday|月曜日;money|お金;monkey|サル;month|月;mood|気分;moon|月;morning|朝;mother|母;motion|動き;mountain|山;mouse|ネズミ、マウス;mouth|口;movement|動き、運動;movie|映画;mud|泥;museum|博物館、美術館;music|音楽;musician|音楽家;mystery|神秘、謎;nail|くぎ、つめ;name|名前;nation|国、国民;nature|自然、性質;neck|首;need|必要;neighbor|隣人;neighborhood|近所;nephew|おい;nest|巣;net|網、ネット;network|ネットワーク;news|ニュース;newspaper|新聞;niece|めい;night|夜;noise|騒音、物音;noon|正午;north|北;nose|鼻;note|メモ、音符;notebook|ノート;nothing|何も〜ない;notice|通知、注意;novel|小説;November|11月;number|数、番号;nurse|看護師;nut|木の実;object|物体、目的;ocean|大洋、海;October|10月;office|事務所;officer|役人、警官;oil|油、石油;onion|タマネギ;opinion|意見;opportunity|機会;orange|オレンジ;order|順序、注文、命令;organization|組織;origin|起源;other|他のもの;outside|外側;oven|オーブン;owner|所有者;pack|包み;package|小包;page|ページ;pain|痛み;paint|絵の具;painter|画家;painting|絵画;pair|一対;palace|宮殿;pan|フライパン;paper|紙、新聞;parent|親;park|公園;part|部分、役割;partner|相棒;party|パーティー、政党;passenger|乗客;passport|パスポート;past|過去;path|小道;patient|患者;pattern|模様、型;peace|平和;peach|モモ;pear|ナシ;pen|ペン;pencil|鉛筆;people|人々;pepper|コショウ、ピーマン;percent|パーセント;period|時代、期間;person|人;pet|ペット;phone|電話;photo|写真;photograph|写真;piano|ピアノ;picnic|ピクニック;picture|絵、写真;pie|パイ;piece|一片;pig|ブタ;pile|積み重ね;pillow|枕;pilot|パイロット;pin|ピン;pipe|パイプ;place|場所;plan|計画;plane|飛行機;planet|惑星;plant|植物、工場;plastic|プラスチック;plate|皿;platform|プラットホーム;player|選手、演奏者;pleasure|喜び;pocket|ポケット;poem|詩;poet|詩人;point|点、要点;poison|毒;police|警察;policeman|警察官;policy|政策、方針;pollution|汚染;pond|池;pool|プール;population|人口;pork|豚肉;port|港;position|位置、立場;post|郵便、柱;pot|つぼ、鍋;potato|ジャガイモ;pound|ポンド;powder|粉;power|力、電力;practice|練習、実践;praise|称賛;prayer|祈り;present|贈り物、現在;president|大統領、社長;pressure|圧力;price|価格;pride|誇り;prince|王子;princess|王女;principle|原則;print|印刷;prison|刑務所;prize|賞;problem|問題;process|過程;product|製品;production|生産;profession|職業;professor|教授;profit|利益;program|番組、計画;progress|進歩;project|計画、事業;promise|約束;pronunciation|発音;proof|証拠;property|財産、特性;protection|保護;protest|抗議;public|大衆;pupil|生徒、瞳;purpose|目的;purse|財布;quality|質;quantity|量;quarter|4分の1;queen|女王;question|質問;rabbit|ウサギ;race|競争、人種;radio|ラジオ;railroad|鉄道;rain|雨;rainbow|虹;range|範囲;rate|割合、料金;ray|光線;reader|読者;reality|現実;reason|理由;receipt|領収書;record|記録;refrigerator|冷蔵庫;region|地域;relationship|関係;relative|親戚;religion|宗教;report|報告;request|要請;research|研究;resource|資源;respect|尊敬;response|返答;responsibility|責任;rest|休憩、残り;restaurant|レストラン;result|結果;return|帰還;rice|米、ご飯;ring|指輪、輪;river|川;road|道路;robot|ロボット;rock|岩、ロック;role|役割;roof|屋根;room|部屋、余地;root|根;rope|ロープ;rose|バラ;row|列;rule|規則;ruler|定規、支配者;run|走ること;rush|突進;safety|安全;sail|帆;sailor|船員;salad|サラダ;sale|販売、特売;salt|塩;sand|砂;sandwich|サンドイッチ;Saturday|土曜日;sauce|ソース;scale|規模、うろこ;scene|場面、景色;scenery|風景;schedule|予定;school|学校;science|科学;scientist|科学者;scissors|はさみ;score|得点;screen|画面;sea|海;season|季節;seat|座席;second|秒、2番目;secret|秘密;secretary|秘書;section|部分、課;seed|種;sense|感覚、意味;sentence|文;September|9月;series|連続;service|奉仕、サービス;set|一組;shade|日陰;shadow|影;shape|形;share|分け前;sheep|ヒツジ;sheet|シーツ、1枚;shelf|棚;shell|貝殻;ship|船;shirt|シャツ;shoe|靴;shop|店;shore|岸;shoulder|肩;shout|叫び;show|ショー、展示;shower|シャワー;side|側、面;sight|光景、視力;sign|印、看板;silence|静けさ;silk|絹;silver|銀;sin|罪;singer|歌手;sister|姉妹;site|場所、サイト;situation|状況;size|大きさ;skill|技術;skin|皮膚;skirt|スカート;sky|空;sleep|睡眠;smell|におい;smile|笑顔;smoke|煙;snake|ヘビ;snow|雪;soap|せっけん;soccer|サッカー;society|社会;sock|靴下;sofa|ソファ;soil|土;soldier|兵士;solution|解決策;son|息子;song|歌;soul|魂;sound|音;soup|スープ;south|南;space|空間、宇宙;speaker|話し手、スピーカー;speech|演説;speed|速度;spirit|精神;spoon|スプーン;sport|スポーツ;spot|場所、点;spring|春、泉;square|正方形、広場;stage|舞台、段階;stair|階段;stamp|切手;star|星、スター;state|状態、州、国;station|駅;statue|彫像;steam|蒸気;step|一歩、階段;stick|棒;stomach|胃;stone|石;stop|停留所;store|店;storm|嵐;story|物語;stranger|見知らぬ人;stream|小川;street|通り;strength|強さ;stress|ストレス、強調;strike|ストライキ;string|ひも;student|学生、生徒;study|勉強、研究;style|様式;subject|教科、主題;success|成功;sugar|砂糖;suit|スーツ;summer|夏;sun|太陽;Sunday|日曜日;sunlight|日光;supermarket|スーパーマーケット;supper|夕食;support|支援;surface|表面;surprise|驚き;sweater|セーター;symbol|象徴;system|制度、システム;table|テーブル;tail|しっぽ;talent|才能;talk|話;tape|テープ;task|仕事、課題;taste|味;tax|税金;taxi|タクシー;tea|お茶、紅茶;teacher|先生;team|チーム;tear|涙;technology|科学技術;teenager|10代の若者;telephone|電話;television|テレビ;temperature|温度、体温;temple|寺、神殿;tennis|テニス;tent|テント;term|期間、用語;test|テスト;text|本文;textbook|教科書;theater|劇場;theme|主題;thing|物、事;thought|考え;thousand|千;throat|のど;Thursday|木曜日;ticket|切符;tiger|トラ;time|時間、回;title|題名;today|今日;toe|つま先;tomato|トマト;tomorrow|明日;tongue|舌、言語;tonight|今夜;tool|道具;tooth|歯;top|頂上;topic|話題;tour|旅行;tourist|観光客;towel|タオル;tower|塔;town|町;toy|おもちゃ;track|跡、線路;trade|貿易;tradition|伝統;traffic|交通;train|列車;training|訓練;transportation|交通機関;trash|ごみ;travel|旅行;treasure|宝物;tree|木;trick|いたずら、こつ;trip|旅行;trouble|困ったこと;truck|トラック;truth|真実;Tuesday|火曜日;tunnel|トンネル;turn|順番、曲がり角;TV|テレビ;type|型、種類;umbrella|傘;uncle|おじ;uniform|制服;union|組合、連合;unit|単位、単元;universe|宇宙;university|大学;use|使用;user|利用者;vacation|休暇;valley|谷;value|価値;variety|多様性;vegetable|野菜;vehicle|乗り物;view|眺め、意見;village|村;violin|バイオリン;visitor|訪問者;voice|声;volleyball|バレーボール;volunteer|ボランティア;vote|投票;walk|散歩;wall|壁;war|戦争;waste|無駄、ごみ;watch|腕時計;water|水;wave|波;way|道、方法;wealth|富;weather|天気;website|ウェブサイト;wedding|結婚式;Wednesday|水曜日;week|週;weekend|週末;weight|重さ;west|西;whale|クジラ;wheel|車輪;wife|妻;will|意志;wind|風;window|窓;wing|翼;winter|冬;wish|願い;woman|女性;wonder|驚き;wood|木、森;wool|羊毛;word|単語、言葉;work|仕事、作品;worker|労働者;world|世界;worm|虫;writer|作家;yard|庭、ヤード;year|年;yesterday|昨日;youth|若さ、青年;zero|ゼロ;zoo|動物園;absentee|欠席者;abstract|要約;access|アクセス;accommodation|宿泊施設;accuracy|正確さ;acid|酸;acquaintance|知人;acre|エーカー;adaptation|適応;addiction|中毒;administration|管理、行政;admission|入場、入学;adoption|採用、養子縁組;advance|前進;affection|愛情;agenda|議題;alcoholism|アルコール依存症;alert|警報;allergy|アレルギー;alliance|同盟;ally|同盟国;altar|祭壇;altitude|高度;aluminum|アルミニウム;ambassador|大使;analysis|分析;anchor|いかり;anecdote|逸話;annoyance|迷惑;antenna|アンテナ;anthem|賛歌;antibiotic|抗生物質;antique|骨董品;ape|類人猿;apparatus|器具;appeal|訴え、魅力;applause|拍手;appliance|電化製品;applicant|応募者;aquarium|水族館;arch|アーチ;architect|建築家;architecture|建築;archive|記録保管所;arena|競技場;arithmetic|算数;armor|よろい;aroma|香り;arrest|逮捕;arrogance|傲慢;artery|動脈;artisan|職人;assault|暴行;assembly|集会;asset|資産;assumption|仮定;assurance|保証;asteroid|小惑星;asthma|ぜんそく;astrology|占星術;astronomy|天文学;asylum|避難所;atlas|地図帳;attachment|愛着、添付;attendance|出席;attic|屋根裏部屋;auction|オークション;audio|音声;audit|監査;autobiography|自伝;autograph|サイン;automation|自動化;avalanche|雪崩;awe|畏敬の念;axis|軸;bachelor|独身男性、学士;backbone|背骨;backdrop|背景;background|背景;backpacker|バックパッカー;backup|バックアップ;badger|アナグマ;baffle|困惑;bail|保釈金;bait|えさ;balance|均衡;baldness|はげ;ballad|バラード;ballot|投票用紙;ban|禁止;bandit|山賊;banquet|宴会;baptism|洗礼;barbarian|野蛮人;barley|大麦;barometer|気圧計;barracks|兵舎;barricade|バリケード;bartender|バーテンダー;basin|洗面器、盆地;bastion|とりで;batch|一束;battalion|大隊;batter|打者;beacon|かがり火;beak|くちばし;beaker|ビーカー;beam|梁、光線;beast|獣;beaver|ビーバー;bedtime|就寝時間;beetle|カブトムシ;beggar|物乞い;beginner|初心者;behalf|利益、代表;behavior|行動;being|存在;belfry|鐘楼;belief|信念;believer|信者;bellhop|ベルボーイ;bellows|ふいご;belly|腹;belongings|持ち物;benchmark|基準;benefactor|恩人;beneficiary|受取人;benevolence|慈悲;bequest|遺産;bereavement|死別;berth|寝台;bestseller|ベストセラー;bet|賭け;betrayal|裏切り;beverage|飲み物;bias|偏見;bible|聖書;bibliography|参考文献;bicycle|自転車;bid|入札;billboard|掲示板;billionaire|億万長者;binder|バインダー;biography|伝記;biologist|生物学者;birch|カバノキ;birthplace|出生地;birthrate|出生率;bishop|司教;bison|バイソン;bitterness|苦さ;blacksmith|鍛冶屋;bladder|ぼうこう;blame|非難;blanket|毛布;blast|突風、爆発;blaze|炎;bleach|漂白剤;blemish|傷、欠点;blend|混合物;blight|病害;blindness|盲目;blizzard|吹雪;bloc|ブロック、圏;blogger|ブロガー;blond|ブロンド;bloodshed|流血;bloom|花;blossom|花;blotter|吸い取り紙;blunder|大失敗;bluntness|無愛想;blur|ぼやけ;blush|赤面;boar|イノシシ;boarding|搭乗;boast|自慢;boatman|船頭;bobbin|糸巻き;bodice|胴着;bodyguard|ボディーガード;bog|沼地;boiler|ボイラー;boldness|大胆さ;bolt|ボルト、稲妻;bomber|爆撃機;bondage|束縛;bonfire|たき火;bonnet|ボンネット;bonus|ボーナス;bookkeeper|簿記係;booklet|小冊子;bookmark|しおり;boom|ブーム、とどろき;boost|押し上げ;booth|ブース;booty|戦利品;booze|酒;borderline|境界線;bore|退屈な人;boredom|退屈;borough|区;bosom|胸;botanist|植物学者;botany|植物学;bottleneck|ボトルネック;bough|大枝;boulder|巨石;boulevard|大通り;bounce|跳ね返り;bound|境界;bounty|報奨金;bouquet|花束;bout|ひと勝負;boutique|ブティック;bowel|腸;bower|あずまや;boxer|ボクサー;boxing|ボクシング;boycott|ボイコット;boyfriend|ボーイフレンド;boyhood|少年時代;brace|支柱;bracelet|ブレスレット;bracket|括弧;brag|自慢;braid|編みひも;brainstorm|ひらめき;brainwash|洗脳;brake|ブレーキ;bramble|イバラ;bran|ふすま;brandy|ブランデー;brawl|口論;breach|違反;breadth|幅;breakdown|故障;breaker|砕け波;breakthrough|突破口;breakup|解散;breather|ひと休み;breeding|繁殖;brewery|ビール醸造所;bribe|わいろ;bribery|贈収賄;bricklayer|れんが職人;bridegroom|花婿;bridesmaid|花嫁介添人;bridle|手綱;briefcase|書類かばん;brigade|旅団;brigand|山賊;brilliance|輝き;brim|ふち;brine|塩水;brink|瀬戸際;bristle|剛毛;britain|イギリス;broadcaster|放送局;brochure|パンフレット;broker|仲買人;bronchitis|気管支炎;bronze|青銅;brooch|ブローチ;brood|ひと腹の子;brook|小川;broom|ほうき;broth|だし汁;brotherhood|兄弟愛;brow|眉、額;brownie|ブラウニー;bruise|あざ;brunette|ブルネット;brunt|矛先;brutality|残忍さ;brute|獣;buck|雄ジカ;buckle|バックル;bud|つぼみ;buffalo|水牛;buffer|緩衝材;buffet|ビュッフェ;buggy|バギー;bugle|ラッパ;builder|建築業者;bulge|膨らみ;bulk|大きさ、大部分;bull|雄牛;bulldozer|ブルドーザー;bulletin|掲示;bullion|金塊;bully|いじめっ子;bum|浮浪者;bumblebee|マルハナバチ;bump|こぶ、衝突;bumper|バンパー;bun|丸パン;bungalow|バンガロー;bunk|二段ベッド;buoy|ブイ;bureau|局、たんす;bureaucracy|官僚制;bureaucrat|官僚;burglar|強盗;burglary|強盗罪;burial|埋葬;burlap|黄麻布;burner|バーナー;burrow|巣穴;bursar|会計係;bushel|ブッシェル;bust|胸像;butcher|肉屋;butler|執事;butt|端、お尻;buttercup|キンポウゲ;buttermilk|バターミルク;buttock|尻;bystander|傍観者",
+            "動詞": "accept|受け入れる;achieve|達成する;act|行動する、演じる;add|加える;admire|感心する、賞賛する;admit|認める;advise|忠告する;affect|影響を与える;afford|余裕がある;agree|賛成する;aim|目指す;allow|許可する;amaze|驚かせる;announce|発表する;answer|答える;apologize|謝る;appear|現れる、〜に見える;apply|申し込む、当てはめる;appreciate|感謝する;approach|近づく;argue|議論する;arrange|手配する、並べる;arrive|到着する;ask|尋ねる、頼む;attack|攻撃する;attempt|試みる;attend|出席する;attract|引きつける;avoid|避ける;bake|焼く;balance|釣り合わせる;bark|ほえる;base|基づかせる;bathe|入浴する;be|〜である、いる;beat|打つ、打ち負かす;become|〜になる;beg|懇願する;begin|始める;behave|振る舞う;believe|信じる;belong|所属する;bend|曲げる;bet|賭ける;bite|かむ;blame|非難する;bless|祝福する;blow|吹く;boil|沸かす;borrow|借りる;bother|悩ます;bow|おじぎする;break|壊す、破る;breathe|呼吸する;bring|持ってくる;broadcast|放送する;brush|磨く;build|建てる;burn|燃やす;burst|破裂する;bury|埋める;buy|買う;calculate|計算する;call|呼ぶ、電話する;camp|キャンプする;care|気にする、世話をする;carry|運ぶ;catch|捕まえる;cause|引き起こす;celebrate|祝う;change|変える、変わる;charge|請求する、充電する;chase|追いかける;chat|おしゃべりする;check|確認する;cheer|応援する;chew|かむ;choose|選ぶ;claim|主張する;clap|拍手する;clean|掃除する;clear|片づける;climb|登る;close|閉める;collect|集める;combine|結合する;come|来る;comfort|慰める;command|命令する;communicate|意思疎通する;compare|比較する;compete|競争する;complain|不平を言う;complete|完成させる;concentrate|集中する;concern|心配させる;conclude|結論づける;confirm|確認する;confuse|混乱させる;congratulate|祝う;connect|つなぐ;consider|よく考える;consist|成り立つ;contain|含む;continue|続ける;contribute|貢献する;control|支配する;cook|料理する;copy|写す;correct|訂正する;cost|費用がかかる;cough|せきをする;count|数える;cover|覆う;crash|衝突する;create|創造する;cross|渡る;cry|泣く、叫ぶ;cure|治療する;cut|切る;damage|損害を与える;dance|踊る;dare|あえて〜する;deal|扱う;decide|決める;declare|宣言する;decorate|飾る;decrease|減少する;defeat|打ち負かす;defend|守る;delay|遅らせる;deliver|配達する;demand|要求する;deny|否定する;depend|頼る;describe|描写する;deserve|値する;design|設計する;desire|強く望む;destroy|破壊する;determine|決定する;develop|発達させる;die|死ぬ;differ|異なる;dig|掘る;direct|指示する;disappear|消える;disappoint|失望させる;discover|発見する;discuss|話し合う;dislike|嫌う;display|展示する;disturb|邪魔する;divide|分ける;do|する;doubt|疑う;drag|引きずる;draw|描く、引く;dream|夢を見る;dress|服を着る;drink|飲む;drive|運転する;drop|落とす;dry|乾かす;earn|稼ぐ;eat|食べる;educate|教育する;elect|選ぶ;employ|雇う;enable|可能にする;encourage|励ます;end|終わる;enjoy|楽しむ;enter|入る;entertain|楽しませる;envy|うらやむ;escape|逃げる;establish|設立する;examine|調べる;exchange|交換する;excite|興奮させる;excuse|許す;exercise|運動する;exist|存在する;expect|期待する;experience|経験する;explain|説明する;explore|探検する;express|表現する;extend|広げる;face|直面する;fail|失敗する;fall|落ちる、倒れる;feed|食べ物を与える;feel|感じる;fight|戦う;fill|満たす;find|見つける;finish|終える;fit|合う;fix|修理する、固定する;float|浮かぶ;flood|氾濫する;flow|流れる;fly|飛ぶ;fold|折る;follow|従う、ついていく;forbid|禁じる;force|強制する;forget|忘れる;forgive|許す;form|形成する;found|設立する;freeze|凍る;frighten|おびえさせる;fry|油で揚げる;gain|得る;gather|集める;gaze|見つめる;get|得る、着く;give|与える;glance|ちらりと見る;go|行く;govern|統治する;grab|つかむ;graduate|卒業する;greet|あいさつする;grow|成長する、育てる;guard|守る;guess|推測する;guide|案内する;hand|手渡す;handle|扱う;hang|掛ける;happen|起こる;harm|害する;hate|憎む;have|持っている、食べる;head|向かう;heal|治す;hear|聞く;heat|熱する;help|助ける;hide|隠す;hit|打つ;hold|持つ、開催する;hope|望む;hug|抱きしめる;hunt|狩る;hurry|急ぐ;hurt|傷つける;identify|特定する;ignore|無視する;imagine|想像する;import|輸入する;impress|感動させる;improve|向上させる;include|含む;increase|増やす;indicate|示す;influence|影響を与える;inform|知らせる;injure|傷つける;insist|主張する;inspire|奮起させる;intend|つもりである;interest|興味を持たせる;interrupt|遮る;introduce|紹介する;invent|発明する;invite|招待する;involve|巻き込む;iron|アイロンをかける;join|参加する;joke|冗談を言う;judge|判断する;jump|跳ぶ;keep|保つ、飼い続ける;kick|蹴る;kill|殺す;kiss|キスする;knock|ノックする;know|知っている;lack|欠く;land|着陸する;last|続く;laugh|笑う;lay|横たえる、産む;lead|導く;lean|傾く;learn|学ぶ;leave|去る、残す;lend|貸す;let|させる;lie|横たわる、うそをつく;lift|持ち上げる;light|火をつける;like|好む;limit|制限する;link|つなぐ;list|一覧にする;listen|聴く;live|住む、生きる;load|積む;locate|位置する;lock|鍵をかける;look|見る、〜に見える;lose|失う、負ける;love|愛する;lower|下げる;maintain|維持する;make|作る、させる;manage|管理する、なんとかする;mark|印をつける;marry|結婚する;match|調和する;matter|重要である;mean|意味する;measure|測る;meet|会う;melt|溶ける;memorize|暗記する;mend|修理する;mention|言及する;mind|気にする;miss|逃す、恋しく思う;mix|混ぜる;move|動く、引っ越す;name|名づける;need|必要とする;nod|うなずく;notice|気づく;obey|従う;object|反対する;observe|観察する;obtain|得る;occur|起こる;offer|提供する;open|開ける;operate|操作する;order|注文する、命じる;organize|組織する;overcome|克服する;owe|借りがある;own|所有する;pack|荷造りする;paint|描く、塗る;park|駐車する;pass|通り過ぎる、合格する;pay|支払う;perform|演じる、行う;permit|許可する;persuade|説得する;pick|摘む、選ぶ;place|置く;plan|計画する;plant|植える;play|遊ぶ、演奏する;please|喜ばせる;point|指さす;pollute|汚染する;pour|注ぐ;practice|練習する;praise|ほめる;pray|祈る;predict|予言する;prefer|好む;prepare|準備する;present|贈呈する;preserve|保存する;press|押す;pretend|ふりをする;prevent|防ぐ;print|印刷する;produce|生産する;promise|約束する;pronounce|発音する;protect|守る;prove|証明する;provide|供給する;publish|出版する;pull|引く;punish|罰する;push|押す;put|置く;quit|やめる;rain|雨が降る;raise|上げる、育てる;reach|着く、届く;react|反応する;read|読む;realize|悟る、実現する;receive|受け取る;recognize|認識する;recommend|勧める;record|記録する;recover|回復する;recycle|リサイクルする;reduce|減らす;refer|言及する;reflect|反射する;refuse|断る;regard|みなす;regret|後悔する;relax|くつろぐ;release|解放する;remain|残る、〜のままである;remember|覚えている;remind|思い出させる;remove|取り除く;rent|借りる;repair|修理する;repeat|繰り返す;replace|取って代わる;reply|返事をする;report|報告する;represent|代表する;request|要請する;require|必要とする;rescue|救助する;research|研究する;respect|尊敬する;rest|休む;result|結果として生じる;return|戻る、返す;review|復習する;ride|乗る;ring|鳴る;rise|昇る、上がる;risk|危険を冒す;roll|転がる;rub|こする;ruin|台無しにする;rule|支配する;run|走る、経営する;rush|急ぐ;sail|航海する;satisfy|満足させる;save|救う、節約する;say|言う;scare|おびえさせる;search|捜す;seat|座らせる;see|見る、会う;seek|求める;seem|〜のように思われる;select|選ぶ;sell|売る;send|送る;separate|分ける;serve|仕える、出す;set|置く、沈む;settle|解決する、定住する;shake|振る;share|共有する;shine|輝く;shoot|撃つ;shop|買い物をする;shout|叫ぶ;show|見せる;shut|閉める;sigh|ため息をつく;sign|署名する;sing|歌う;sink|沈む;sit|座る;skate|スケートをする;ski|スキーをする;sleep|眠る;slide|滑る;smell|においがする;smile|ほほえむ;smoke|たばこを吸う;snow|雪が降る;solve|解決する;sound|〜のように聞こえる;speak|話す;spell|つづる;spend|費やす、過ごす;spill|こぼす;spin|回転する;spit|つばを吐く;split|割る;spoil|台無しにする;spread|広がる;stand|立つ;stare|じっと見る;start|始める;stay|滞在する;steal|盗む;step|歩む;stick|突き刺す、くっつく;stir|かき混ぜる;stop|止める、止まる;store|蓄える;stretch|伸ばす;strike|打つ;struggle|もがく;study|勉強する;succeed|成功する;suffer|苦しむ;suggest|提案する;suit|似合う;supply|供給する;support|支える;suppose|思う、仮定する;surprise|驚かせる;surround|囲む;survive|生き残る;suspect|疑う;swallow|飲み込む;swear|誓う;sweep|掃く;swim|泳ぐ;swing|揺れる;take|取る、連れていく;talk|話す;taste|味がする;teach|教える;tear|引き裂く;tell|話す、伝える;tend|傾向がある;test|試す;thank|感謝する;think|思う、考える;threaten|脅す;throw|投げる;tie|結ぶ;touch|触れる;train|訓練する;translate|翻訳する;trap|わなにかける;travel|旅行する;treat|扱う、治療する;tremble|震える;trick|だます;trust|信頼する;try|試す、努力する;turn|回る、変わる;twist|ねじる;type|タイプする;understand|理解する;unite|団結する;upset|動揺させる;use|使う;value|重んじる;vary|異なる;visit|訪れる;volunteer|志願する;vote|投票する;wait|待つ;wake|目覚める;walk|歩く;wander|歩き回る;want|欲しい;warn|警告する;wash|洗う;waste|無駄にする;watch|見る;water|水をやる;wave|手を振る;wear|着ている;weep|泣く;weigh|重さがある;welcome|歓迎する;whisper|ささやく;win|勝つ;wipe|ふく;wish|願う;wonder|不思議に思う;work|働く、機能する;worry|心配する;wrap|包む;write|書く;yell|叫ぶ;abandon|捨てる;abolish|廃止する;absorb|吸収する;accelerate|加速する;accompany|同行する;accomplish|成し遂げる;accumulate|蓄積する;accuse|非難する;acknowledge|認める;acquire|習得する;adapt|適応させる;adjust|調整する;administer|管理する;adopt|採用する;advance|前進する;advertise|宣伝する;advocate|主張する;affirm|断言する;aggravate|悪化させる;aid|援助する;alert|警告する;align|並べる;alleviate|和らげる;allocate|割り当てる;alter|変える;alternate|交互に行う;amend|修正する;amplify|増幅する;amuse|楽しませる;analyze|分析する;anchor|固定する;animate|活気づける;annoy|いらだたせる;anticipate|予期する;appease|なだめる;applaud|拍手する;appoint|任命する;appraise|評価する;apprehend|逮捕する、理解する;approve|承認する;arise|生じる;arouse|呼び起こす;arrest|逮捕する;articulate|はっきり言う;ascend|登る;ascertain|確かめる;ascribe|〜のせいにする;aspire|熱望する;assault|攻撃する;assemble|集める;assert|主張する;assess|評価する;assign|割り当てる;assimilate|同化する;assist|手伝う;associate|関連づける;assume|仮定する;assure|保証する;astonish|驚かせる;attach|取り付ける;attain|達成する;attribute|〜のせいにする;authorize|許可する;automate|自動化する;avail|役立つ;avenge|復讐する;avert|避ける;awake|目覚める;award|授与する",
+            "助動詞": "can|〜できる、〜してもよい;could|〜できた、〜していただけますか;will|〜だろう、〜するつもりだ;would|〜だろう、〜していただけませんか;shall|(Shall I/we ~) 〜しましょうか;should|〜すべきだ、〜したほうがよい;may|〜してもよい、〜かもしれない;might|〜かもしれない;must|〜しなければならない、〜にちがいない;have to ~|〜しなければならない;had to ~|〜しなければならなかった;be able to ~|〜することができる;be going to ~|〜するつもりだ、〜する予定だ;used to ~|以前はよく〜したものだ;had better ~|〜したほうがよい;ought to ~|〜すべきである;would like to ~|〜したい;need not ~|〜する必要はない;dare not ~|あえて〜しない",
+            "形容詞": "able|できる、有能な;absent|欠席の;academic|学問の;accurate|正確な;active|活動的な;actual|実際の;additional|追加の;afraid|恐れて;African|アフリカの;alive|生きている;all|すべての;alone|ひとりで;amazing|驚くべき;American|アメリカの;ancient|古代の;angry|怒った;annual|年1回の;anxious|心配して;appropriate|適切な;artificial|人工の;Asian|アジアの;asleep|眠っている;athletic|運動の;attractive|魅力的な;Australian|オーストラリアの;automatic|自動の;available|利用できる;average|平均の;awake|目が覚めて;aware|気づいて;awful|ひどい;back|後ろの;bad|悪い;basic|基本的な;beautiful|美しい;best|最高の;better|よりよい;big|大きい;bitter|苦い;black|黒い;blank|空白の;blind|目の見えない;blue|青い;bold|大胆な;bored|退屈した;boring|退屈な;both|両方の;brave|勇敢な;brief|短い;bright|明るい、賢い;brilliant|素晴らしい;British|イギリスの;broad|広い;broken|壊れた;brown|茶色の;busy|忙しい;calm|穏やかな;Canadian|カナダの;capable|能力がある;careful|注意深い;careless|不注意な;casual|気軽な;central|中心の;certain|確かな、ある;cheap|安い;cheerful|陽気な;chemical|化学の;chief|主な;Chinese|中国の;civil|市民の;classic|古典的な;classical|クラシックの;clean|きれいな;clear|晴れた、明確な;clever|賢い;close|近い、親しい;cloudy|曇りの;cold|寒い、冷たい;colorful|色彩豊かな;comfortable|快適な;commercial|商業の;common|共通の、普通の;complete|完全な;complex|複雑な;confident|自信がある;conscious|意識している;constant|絶え間ない;contemporary|現代の;content|満足して;convenient|便利な;cool|涼しい、かっこいい;correct|正しい;crazy|夢中な、狂った;creative|創造的な;criminal|犯罪の;critical|批判的な、重大な;crowded|混雑した;cruel|残酷な;cultural|文化の;curious|好奇心の強い;current|現在の;cute|かわいい;daily|毎日の;dangerous|危険な;dark|暗い;dead|死んだ;deaf|耳の不自由な;dear|親愛なる、高価な;deep|深い;delicious|おいしい;delighted|喜んだ;democratic|民主的な;dependent|頼っている;different|違った;difficult|難しい;digital|デジタルの;direct|直接の;dirty|汚い;disabled|障害のある;disappointed|失望した;distant|遠い;domestic|国内の、家庭の;double|2倍の;downtown|繁華街の;dry|乾いた;dull|退屈な、鈍い;each|それぞれの;eager|熱心な;early|早い;eastern|東の;easy|簡単な;economic|経済の;educational|教育の;effective|効果的な;efficient|効率的な;elder|年上の;electric|電気の;electronic|電子の;elementary|初歩の;empty|空の;energetic|精力的な;English|英語の、イギリスの;enormous|巨大な;enough|十分な;entire|全体の;environmental|環境の;equal|等しい;essential|不可欠な;European|ヨーロッパの;even|平らな、偶数の;every|すべての;evil|悪い;exact|正確な;excellent|優れた;excited|興奮した;exciting|わくわくさせる;expensive|高価な;experienced|経験豊富な;extra|余分の;extreme|極端な;fair|公平な、晴れた;false|誤った;familiar|よく知られた;famous|有名な;far|遠い;fast|速い;fat|太った;favorite|一番好きな;female|女性の;few|ほとんどない;final|最後の;financial|財政の;fine|元気な、晴れた;firm|固い;first|最初の;fit|適した;flat|平らな;fond|好んで;foreign|外国の;formal|正式な;former|前の;fortunate|幸運な;free|自由な、無料の;French|フランスの;fresh|新鮮な;friendly|親しみやすい;front|前の;full|いっぱいの;fun|楽しい;funny|おかしい;future|未来の;general|一般的な;generous|気前のよい;gentle|優しい;German|ドイツの;giant|巨大な;glad|うれしい;global|地球規模の;golden|金色の;good|よい;grand|壮大な;grateful|感謝している;gray|灰色の;great|素晴らしい、偉大な;green|緑の;guilty|有罪の;handsome|ハンサムな;happy|幸福な;hard|硬い、難しい;harmful|有害な;healthy|健康な;heavy|重い;helpful|役に立つ;high|高い;historical|歴史の;holy|神聖な;honest|正直な;hopeful|希望に満ちた;horrible|恐ろしい;hot|暑い、熱い;huge|巨大な;human|人間の;humorous|ユーモアのある;hungry|空腹の;ill|病気の;immediate|即座の;important|重要な;impossible|不可能な;independent|独立した;Indian|インドの;individual|個人の;industrial|産業の;inner|内側の;innocent|無罪の;intelligent|知的な;interested|興味がある;interesting|興味深い;international|国際的な;Italian|イタリアの;Japanese|日本の;jealous|嫉妬深い;junior|年下の;just|公正な;keen|熱心な;kind|親切な;known|知られた;large|大きい;last|最後の、この前の;late|遅れた;latter|後者の;lazy|怠惰な;leading|主要な;left|左の;legal|法律の;less|より少ない;light|軽い、明るい;likely|ありそうな;limited|限られた;little|小さい、少しの;live|生きている、生の;lively|生き生きとした;local|地元の;lonely|寂しい;long|長い;loose|ゆるい;lost|迷った;loud|声が大きい;lovely|素敵な;low|低い;lucky|幸運な;mad|怒った、夢中な;magic|魔法の;main|主な;major|主要な;male|男性の;many|たくさんの;married|結婚している;medical|医学の;mental|精神の;merry|陽気な;middle|真ん中の;mild|穏やかな;military|軍の;minor|少数の、重要でない;missing|行方不明の;modern|現代の;moral|道徳の;more|より多くの;most|ほとんどの;much|たくさんの;musical|音楽の;narrow|狭い;national|国の、国民の;native|母国の;natural|自然の;near|近い;neat|きちんとした;necessary|必要な;negative|否定的な;nervous|緊張した;new|新しい;next|次の;nice|素敵な;noisy|騒がしい;normal|普通の;northern|北の;nuclear|原子力の;numerous|多数の;obvious|明らかな;odd|奇妙な、奇数の;official|公式の;old|古い、年をとった;only|唯一の;open|開いている;opposite|反対の;ordinary|普通の;original|最初の、独創的な;other|他の;outer|外側の;own|自分自身の;pale|青白い;particular|特定の;past|過去の;patient|我慢強い;peaceful|平和な;perfect|完璧な;personal|個人の;physical|身体の、物理の;pink|ピンク色の;plain|明白な、質素な;pleasant|楽しい;pleased|喜んで;polite|礼儀正しい;political|政治の;poor|貧しい、かわいそうな;popular|人気のある;positive|前向きな;possible|可能な;powerful|強力な;practical|実用的な;precious|貴重な;present|出席している、現在の;pretty|かわいい;previous|前の;primary|主な、初等の;private|私的な;probable|ありそうな;professional|専門の;proper|適切な;proud|誇りに思う;public|公共の;pure|純粋な;purple|紫色の;quick|速い;quiet|静かな;rapid|急速な;rare|珍しい;raw|生の;ready|準備ができた;real|本当の;reasonable|理にかなった;recent|最近の;red|赤い;regular|規則的な;related|関係がある;relative|相対的な;religious|宗教の;responsible|責任がある;rich|裕福な;right|正しい、右の;ripe|熟した;rough|荒い;round|丸い;royal|王室の;rude|失礼な;rural|田舎の;sad|悲しい;safe|安全な;same|同じ;satisfied|満足した;scared|おびえた;scientific|科学の;second|2番目の;secret|秘密の;secure|安全な;senior|年上の;sensitive|敏感な;separate|別々の;serious|深刻な、真剣な;several|いくつかの;severe|厳しい;sharp|鋭い;short|短い、背が低い;shy|恥ずかしがり屋の;sick|病気の;silent|静かな;silly|愚かな;silver|銀色の;similar|似ている;simple|簡単な;single|独身の、単一の;sleepy|眠い;slight|わずかな;slow|遅い;small|小さい;smart|賢い、おしゃれな;smooth|滑らかな;social|社会の;soft|柔らかい;solar|太陽の;solid|固体の;sorry|残念に思う;sour|酸っぱい;southern|南の;spare|予備の;special|特別な;specific|特定の;square|四角い;standard|標準の;still|静止した;straight|まっすぐな;strange|奇妙な;strict|厳しい;strong|強い;stupid|愚かな;successful|成功した;such|そのような;sudden|突然の;suitable|適した;sunny|晴れた;super|超〜;sure|確信している;surprised|驚いた;sweet|甘い;tall|背が高い;terrible|ひどい;thick|厚い;thin|薄い、やせた;thirsty|のどが渇いた;tidy|きちんとした;tight|きつい;tiny|とても小さい;tired|疲れた;total|全体の;tough|たくましい、困難な;traditional|伝統的な;true|真実の;typical|典型的な;ugly|醜い;unable|できない;uncomfortable|不快な;unhappy|不幸な;unique|唯一の、独特な;united|団結した;universal|普遍的な;unknown|知られていない;unusual|珍しい;upper|上の;upset|動揺した;urban|都市の;useful|役に立つ;usual|いつもの;valuable|価値のある;various|さまざまな;vast|広大な;violent|激しい;visible|目に見える;visual|視覚の;warm|暖かい;weak|弱い;wealthy|裕福な;welcome|歓迎される;western|西の;wet|ぬれた;white|白い;whole|全体の;wide|広い;wild|野生の;willing|喜んで〜する;wise|賢い;wonderful|素晴らしい;wooden|木製の;worried|心配して;worse|より悪い;worst|最悪の;worth|〜の価値がある;wrong|間違った;yellow|黄色い;young|若い;abundant|豊富な;accessible|利用しやすい;accidental|偶然の;accompanying|付随する;accountable|責任がある;accumulated|蓄積された;accurate|正確な;accustomed|慣れた;acidic|酸性の;acoustic|音響の;acute|急性の、鋭い;adamant|断固たる;adaptable|適応性のある;adequate|十分な;adjacent|隣接した;administrative|管理の;admirable|称賛すべき;adolescent|思春期の;adorable|愛らしい;advanced|進んだ;adverse|不利な;aesthetic|美的な;affectionate|愛情深い;affluent|裕福な;affordable|手頃な;aggressive|攻撃的な;agile|機敏な;agreeable|快い;agricultural|農業の;alert|油断のない;alien|異質の;alike|似ている;allergic|アレルギーの;allied|同盟した;almighty|全能の;alphabetical|アルファベット順の;alternate|交互の;alternative|代わりの;ambiguous|曖昧な;ambitious|野心的な;ample|十分な;amusing|面白い;analytical|分析的な;ancestral|先祖の;angelic|天使のような;angular|角ばった;animated|活気のある;annoying|いらいらさせる;anonymous|匿名の;antarctic|南極の;antique|古風な;apathetic|無関心な;apologetic|謝罪の;apparent|明らかな;appealing|魅力的な;appetizing|食欲をそそる;applicable|適用できる;appreciative|感謝している;approachable|親しみやすい;arbitrary|任意の;arctic|北極の;ardent|熱烈な;arid|乾燥した;armed|武装した;aromatic|香りのよい;arrogant|傲慢な;artistic|芸術的な;ashamed|恥じて;assertive|自己主張の強い;astonishing|驚くべき;astronomical|天文学的な;attentive|注意深い;audible|聞こえる;authentic|本物の;authoritative|権威のある;autonomous|自治の;avid|熱心な;awkward|気まずい、不器用な",
+            "副詞": "abroad|外国へ;absolutely|絶対に;actually|実際に;again|再び;ago|〜前に;ahead|前方に;almost|ほとんど;alone|ひとりで;aloud|声に出して;already|すでに;also|〜もまた;altogether|まったく;always|いつも;anyway|とにかく;anywhere|どこでも;apart|離れて;apparently|どうやら;approximately|およそ;around|周りに、およそ;aside|脇へ;away|離れて;back|後ろへ、戻って;badly|ひどく;barely|かろうじて;basically|基本的に;before|以前に;behind|後ろに;below|下に;besides|そのうえ;best|最もよく;better|よりよく;beyond|向こうに;brightly|明るく;broadly|広く;carefully|注意深く;certainly|確かに;clearly|明確に;closely|密接に;completely|完全に;constantly|絶えず;correctly|正しく;daily|毎日;deeply|深く;definitely|明確に、絶対に;directly|直接に;down|下へ;downtown|繁華街へ;early|早く;easily|簡単に;effectively|効果的に;else|そのほかに;enough|十分に;entirely|完全に;equally|等しく;especially|特に;essentially|本質的に;even|〜でさえ;eventually|ついに;ever|これまでに;everywhere|どこでも;exactly|正確に;extremely|極めて;fairly|かなり;far|遠くに;fast|速く;finally|ついに、最後に;first|最初に;forever|永遠に;fortunately|幸運にも;forward|前方へ;freely|自由に;frequently|頻繁に;fully|十分に;further|さらに遠くへ;generally|一般的に;gently|優しく;gradually|徐々に;greatly|大いに;happily|幸福に;hard|一生懸命に;hardly|ほとんど〜ない;heavily|激しく;here|ここに;highly|高く、非常に;home|家へ;honestly|正直に;hopefully|願わくは;however|しかしながら;immediately|すぐに;in|中に;indeed|本当に;indoors|屋内で;initially|最初は;inside|内側に;instead|代わりに;just|ちょうど、ただ;kindly|親切に;largely|主に;last|最後に;late|遅く;lately|最近;later|後で;least|最も少なく;less|より少なく;lightly|軽く;likely|たぶん;little|ほとんど〜ない;locally|地元で;long|長く;loudly|大声で;mainly|主に;maybe|たぶん;meanwhile|その間に;merely|単に;more|もっと;moreover|さらに;mostly|たいてい;much|ずっと、大いに;naturally|自然に;nearly|ほとんど;necessarily|必ずしも;never|決して〜ない;newly|新たに;next|次に;nicely|立派に;no|いいえ;normally|普通は;not|〜ない;now|今;nowadays|最近;nowhere|どこにも〜ない;obviously|明らかに;occasionally|時々;off|離れて;often|よく;on|続けて;once|かつて、一度;only|〜だけ;openly|公然と;originally|もともとは;out|外へ;outdoors|屋外で;outside|外側に;over|向こうへ、終わって;particularly|特に;partly|部分的に;perfectly|完璧に;perhaps|たぶん;personally|個人的には;politely|礼儀正しく;possibly|もしかすると;precisely|正確に;previously|以前に;primarily|主に;probably|たぶん;properly|適切に;quickly|速く;quietly|静かに;quite|かなり;rapidly|急速に;rarely|めったに〜ない;rather|むしろ、かなり;readily|喜んで;really|本当に;recently|最近;regularly|規則的に;relatively|比較的;repeatedly|繰り返し;right|ちょうど、右へ;roughly|およそ;sadly|悲しいことに;safely|安全に;seldom|めったに〜ない;seriously|真剣に;shortly|まもなく;significantly|著しく;silently|静かに;simply|単に;since|それ以来;slightly|わずかに;slowly|ゆっくりと;so|とても、そのように;softly|優しく;somehow|どういうわけか;sometimes|時々;somewhat|いくぶん;somewhere|どこかに;soon|すぐに;specifically|具体的に;still|まだ;straight|まっすぐに;strongly|強く;successfully|首尾よく;suddenly|突然;surely|確かに;terribly|ひどく;then|そのとき、それから;there|そこに;therefore|したがって;though|けれども;thus|このように;together|いっしょに;tomorrow|明日;tonight|今夜;too|〜もまた、〜すぎる;totally|完全に;truly|本当に;twice|2回;typically|典型的に;ultimately|最終的に;unfortunately|不幸にも;up|上へ;upstairs|上の階へ;usually|たいてい;very|とても;well|上手に、よく;widely|広く;yesterday|昨日;yet|まだ、もう;accidentally|偶然に;accordingly|それに応じて;accurately|正確に;actively|積極的に;adequately|十分に;admittedly|確かに;afterward|その後;allegedly|伝えられるところでは;amazingly|驚くほど;annually|毎年;anxiously|心配そうに;arguably|おそらく;artificially|人工的に;automatically|自動的に;awfully|ひどく;awkwardly|気まずく;bitterly|苦々しく;blindly|盲目的に;boldly|大胆に;bravely|勇敢に;briefly|簡潔に;calmly|穏やかに;casually|気楽に;cautiously|慎重に;cheaply|安く;cheerfully|陽気に;chiefly|主に;cleverly|賢く;comfortably|快適に;commonly|一般的に;comparatively|比較的;confidently|自信を持って;consciously|意識的に;consequently|その結果;considerably|かなり;conveniently|便利に;cruelly|残酷に;curiously|奇妙なことに;dangerously|危険なほど;deliberately|故意に;delicately|繊細に;desperately|必死に;differently|異なって;dimly|薄暗く;disappointingly|残念なことに;distinctly|はっきりと;dramatically|劇的に;dully|鈍く;eagerly|熱心に;earnestly|真剣に;economically|経済的に;efficiently|効率的に;elegantly|優雅に;emotionally|感情的に;endlessly|果てしなく;energetically|精力的に;enormously|莫大に;enthusiastically|熱狂的に;environmentally|環境的に;eternally|永遠に;evenly|均等に;evidently|明らかに;exceptionally|例外的に;exclusively|独占的に;experimentally|実験的に;explicitly|明確に;extensively|広範囲に;externally|外部に;faintly|かすかに;faithfully|忠実に;falsely|誤って;famously|有名に;fatally|致命的に;favorably|好意的に;fearfully|恐れて;fiercely|激しく;financially|財政的に;firmly|しっかりと;fluently|流暢に;fondly|優しく;foolishly|愚かにも;formally|正式に;formerly|以前は;frankly|率直に;freshly|新たに;furiously|猛烈に;generously|気前よく;genuinely|心から;globally|世界的に;gracefully|優雅に;gratefully|感謝して;gravely|深刻に;greedily|貪欲に;grimly|厳しく;grossly|ひどく;guiltily|後ろめたく",
+            "前置詞": "about|〜について、およそ;above|〜の上に;across|〜を横切って;after|〜のあとに;against|〜に反対して、〜に寄りかかって;along|〜に沿って;among|〜の間で(3つ以上);around|〜の周りに、〜ごろ;as|〜として;at|〜に、〜で(地点・時刻);before|〜の前に;behind|〜の後ろに;below|〜の下に;beneath|〜の下に;beside|〜のそばに;besides|〜のほかに;between|〜の間に(2つ);beyond|〜の向こうに;by|〜のそばに、〜によって、〜までに;concerning|〜に関して;despite|〜にもかかわらず;down|〜を下って;during|〜の間ずっと;except|〜を除いて;for|〜のために、〜の間;from|〜から;in|〜の中に、〜で(広い場所・年・月);inside|〜の内側に;into|〜の中へ;like|〜のように;near|〜の近くに;of|〜の;off|〜から離れて;on|〜の上に(接触)、〜に(曜日・日付);onto|〜の上へ;opposite|〜の向かいに;out|〜の外へ;outside|〜の外側に;over|〜の真上に、〜を超えて;past|〜を過ぎて;per|〜につき;plus|〜を加えて;regarding|〜に関して;round|〜の周りに;since|〜以来;through|〜を通って、〜を通じて;throughout|〜中ずっと;till|〜まで;to|〜へ、〜まで;toward|〜の方へ;under|〜の下に;underneath|〜の真下に;unlike|〜と違って;until|〜まで;up|〜を上って;upon|〜の上に;via|〜経由で;with|〜といっしょに、〜を使って;within|〜以内に;without|〜なしで;aboard|〜に乗って;amid|〜の最中に;anti|〜に反対して;astride|〜にまたがって;atop|〜の頂上に;barring|〜を除いて;circa|〜ごろ;considering|〜を考慮すると;excluding|〜を除いて;following|〜に続いて;given|〜を考慮すると;including|〜を含めて;minus|〜を引いて;notwithstanding|〜にもかかわらず;pending|〜まで;save|〜を除いて;than|〜より;touching|〜に関して;versus|〜対〜;worth|〜の価値があって",
+            "接続詞": "after|〜したあとで;although|〜だけれども;and|〜と、そして;as|〜するとき、〜なので、〜のように;because|なぜなら〜だから;before|〜する前に;both ~ and ...|〜と…の両方;but|しかし;either ~ or ...|〜か…のどちらか;even if|たとえ〜だとしても;even though|〜だけれども;for|というのは〜だから;if|もし〜ならば、〜かどうか;neither ~ nor ...|〜も…もどちらも〜ない;nor|〜もまた…ない;not only ~ but also ...|〜だけでなく…も;once|いったん〜すると;or|または、さもないと;since|〜して以来、〜なので;so|だから、それで;so that ~|〜するために、とても〜なので…;than|〜よりも;that|〜ということ;though|〜だけれども;till|〜するまで;unless|〜しない限り;until|〜するまでずっと;when|〜するとき;whenever|〜するときはいつでも;where|〜するところ;whereas|〜であるのに対して;wherever|〜するところはどこでも;whether|〜かどうか;while|〜する間に、〜だけれども;yet|しかし;as if|まるで〜であるかのように;as long as|〜する限り;as soon as|〜するとすぐに;assuming|〜と仮定すると;considering|〜であることを考えると;except that|〜ということを除けば;given that|〜ということを考えると;in case|〜する場合に備えて;in order that|〜するために;now that|今や〜なので;provided that|もし〜ならば;seeing that|〜であるからには;supposing|もし〜ならば"
+        };
+
+        // データベース配列の構築（連番付与）
+        const VOCAB_DATA = [];
+        let globalCounter = 1;
+
+        Object.entries(COMPACT_DB).forEach(([category, blob]) => {
+            const entries = blob.split(';');
+            entries.forEach((rawStr, idx) => {
+                if (!rawStr.trim()) return;
+                const [en, ja] = rawStr.split('|');
+                VOCAB_DATA.push({
+                    id: `${category}_${idx}`,
+                    num: globalCounter++,
+                    cat: category,
+                    en: en.trim(),
+                    ja: ja.trim()
+                });
+            });
+        });
+
+        const CATEGORIES = ['すべて', ...Object.keys(COMPACT_DB)];
+        const SECTION_SIZE = 50; // 50語ごとに範囲分割
+
+        // ==========================================
+        // アプリケーション状態管理
+        // ==========================================
+        let state = {
+            currentCategory: 'すべて',
+            currentSection: 'all',
+            filterUnmastered: false,
+            deck: [],
+            currentIndex: 0,
+            isFlipped: false,
+            masteredIds: new Set(JSON.parse(localStorage.getItem('jh_english_mastered_v2') || '[]'))
+        };
+
+        // DOM要素の取得
+        const els = {
+            totalCountBadge: document.getElementById('total-count-badge'),
+            categoryTabs: document.getElementById('category-tabs'),
+            progressText: document.getElementById('progress-text'),
+            progressBar: document.getElementById('progress-bar'),
+            masteredBadge: document.getElementById('mastered-badge'),
+            btnFilterUnmastered: document.getElementById('btn-filter-unmastered'),
+            btnShuffle: document.getElementById('btn-shuffle'),
+            sectionSelect: document.getElementById('section-select'),
+            jumpInput: document.getElementById('jump-input'),
+            btnJump: document.getElementById('btn-jump'),
+            flashcardArea: document.getElementById('flashcard-area'),
+            emptyState: document.getElementById('empty-state'),
+            controlsArea: document.getElementById('controls-area'),
+            cardInner: document.getElementById('card-inner'),
+            cardCategoryTag: document.getElementById('card-category-tag'),
+            cardNumberTag: document.getElementById('card-number-tag'),
+            cardCategoryTagBack: document.getElementById('card-category-tag-back'),
+            cardEn: document.getElementById('card-en'),
+            cardEnSmall: document.getElementById('card-en-small'),
+            cardJa: document.getElementById('card-ja'),
+            cardStatusFront: document.getElementById('card-status-front'),
+            cardStatusBack: document.getElementById('card-status-back'),
+            btnSpeakFront: document.getElementById('btn-speak-front'),
+            btnSpeakBack: document.getElementById('btn-speak-back'),
+            btnMastered: document.getElementById('btn-mastered'),
+            btnUnmastered: document.getElementById('btn-unmastered'),
+            btnPrev: document.getElementById('btn-prev'),
+            btnNext: document.getElementById('btn-next'),
+            btnShowAll: document.getElementById('btn-show-all'),
+            btnListView: document.getElementById('btn-list-view'),
+            listModal: document.getElementById('list-modal'),
+            btnCloseModal: document.getElementById('btn-close-modal'),
+            modalCategoryTitle: document.getElementById('modal-category-title'),
+            modalHitCount: document.getElementById('modal-hit-count'),
+            modalListContent: document.getElementById('modal-list-content'),
+            searchInput: document.getElementById('search-input'),
+            modalCatFilter: document.getElementById('modal-cat-filter'),
+            btnResetProgress: document.getElementById('btn-reset-progress'),
+            confirmModal: document.getElementById('confirm-modal'),
+            btnCancelReset: document.getElementById('btn-cancel-reset'),
+            btnConfirmReset: document.getElementById('btn-confirm-reset'),
+            toast: document.getElementById('toast')
+        };
+
+        // ==========================================
+        // 初期化・データフィルタリング
+        // ==========================================
+        function init() {
+            els.totalCountBadge.textContent = `全 ${VOCAB_DATA.length.toLocaleString()} 語・熟語収録`;
+            populateModalCategories();
+            renderTabs();
+            updateSectionDropdown();
+            updateDeck();
+            setupEventListeners();
+        }
+
+        function saveProgress() {
+            localStorage.setItem('jh_english_mastered_v2', JSON.stringify([...state.masteredIds]));
+        }
+
+        function showToast(msg) {
+            els.toast.textContent = msg;
+            els.toast.classList.remove('opacity-0');
+            setTimeout(() => {
+                els.toast.classList.add('opacity-0');
+            }, 2000);
+        }
+
+        function populateModalCategories() {
+            CATEGORIES.forEach(cat => {
+                if (cat === 'すべて') return;
+                const count = VOCAB_DATA.filter(i => i.cat === cat).length;
+                const opt = document.createElement('option');
+                opt.value = cat;
+                opt.textContent = `${cat} (${count})`;
+                els.modalCatFilter.appendChild(opt);
+            });
+        }
+
+        function renderTabs() {
+            els.categoryTabs.innerHTML = '';
+            CATEGORIES.forEach(cat => {
+                const count = cat === 'すべて'
+                    ? VOCAB_DATA.length
+                    : VOCAB_DATA.filter(i => i.cat === cat).length;
+                const btn = document.createElement('button');
+                const isActive = state.currentCategory === cat;
+                btn.className = `px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 ${
+                    isActive 
+                    ? 'bg-white text-indigo-700 shadow-sm' 
+                    : 'text-indigo-100 hover:bg-indigo-600/60'
+                }`;
+                btn.innerHTML = `<span>${cat}</span><span class="text-[10px] px-1.5 py-0.5 rounded-full ${isActive ? 'bg-indigo-100 text-indigo-700' : 'bg-indigo-800/60 text-indigo-200'}">${count}</span>`;
+                btn.addEventListener('click', () => {
+                    state.currentCategory = cat;
+                    state.currentSection = 'all';
+                    renderTabs();
+                    updateSectionDropdown();
+                    updateDeck();
+                });
+                els.categoryTabs.appendChild(btn);
+            });
+        }
+
+        function updateSectionDropdown() {
+            const catItems = VOCAB_DATA.filter(item => state.currentCategory === 'すべて' || item.cat === state.currentCategory);
+            const total = catItems.length;
+            els.sectionSelect.innerHTML = `<option value="all">すべて (${total}語)</option>`;
+
+            if (total > SECTION_SIZE) {
+                const numSections = Math.ceil(total / SECTION_SIZE);
+                for (let i = 0; i < numSections; i++) {
+                    const start = i * SECTION_SIZE + 1;
+                    const end = Math.min((i + 1) * SECTION_SIZE, total);
+                    const opt = document.createElement('option');
+                    opt.value = `${i}`;
+                    opt.textContent = `パート ${i + 1} (${start}〜${end})`;
+                    els.sectionSelect.appendChild(opt);
+                }
+            }
+            els.sectionSelect.value = state.currentSection;
+        }
+
+        function updateDeck() {
+            let catItems = VOCAB_DATA.filter(item => state.currentCategory === 'すべて' || item.cat === state.currentCategory);
+
+            // セクション絞り込み
+            if (state.currentSection !== 'all') {
+                const secIdx = parseInt(state.currentSection, 10);
+                const start = secIdx * SECTION_SIZE;
+                const end = start + SECTION_SIZE;
+                catItems = catItems.slice(start, end);
+            }
+
+            // 未習得絞り込み
+            if (state.filterUnmastered) {
+                catItems = catItems.filter(item => !state.masteredIds.has(item.id));
+            }
+
+            state.deck = catItems;
+            state.currentIndex = 0;
+            state.isFlipped = false;
+            renderCard();
+        }
+
+        // ==========================================
+        // カード描画・音声合成
+        // ==========================================
+        function renderCard() {
+            const catItems = VOCAB_DATA.filter(item => state.currentCategory === 'すべて' || item.cat === state.currentCategory);
+            const masteredCount = catItems.filter(item => state.masteredIds.has(item.id)).length;
+            els.masteredBadge.textContent = `習得: ${masteredCount} / ${catItems.length}`;
+
+            if (state.deck.length === 0) {
+                els.flashcardArea.classList.add('hidden');
+                els.controlsArea.classList.add('hidden');
+                els.emptyState.classList.remove('hidden');
+                els.progressText.textContent = '0 / 0';
+                els.progressBar.style.width = '0%';
+                return;
+            }
+
+            els.flashcardArea.classList.remove('hidden');
+            els.controlsArea.classList.remove('hidden');
+            els.emptyState.classList.add('hidden');
+
+            const item = state.deck[state.currentIndex];
+            const isMastered = state.masteredIds.has(item.id);
+
+            if (state.isFlipped) {
+                els.cardInner.classList.add('rotate-y-180');
+            } else {
+                els.cardInner.classList.remove('rotate-y-180');
+            }
+
+            els.cardCategoryTag.textContent = item.cat;
+            els.cardNumberTag.textContent = `No.${state.currentIndex + 1}`;
+            els.cardCategoryTagBack.textContent = item.cat;
+            els.cardEn.textContent = item.en;
+            els.cardEnSmall.textContent = item.en;
+            els.cardJa.textContent = item.ja;
+
+            const statusHtml = isMastered 
+                ? '<span class="text-emerald-600 font-bold"><i class="fa-solid fa-circle-check"></i> 習得済み</span>' 
+                : '<span class="text-slate-400">未習得</span>';
+            els.cardStatusFront.innerHTML = statusHtml;
+            els.cardStatusBack.innerHTML = statusHtml;
+
+            const currentNum = state.currentIndex + 1;
+            const totalNum = state.deck.length;
+            els.progressText.textContent = `${currentNum} / ${totalNum}`;
+            els.progressBar.style.width = `${(currentNum / totalNum) * 100}%`;
+            els.jumpInput.max = totalNum;
+        }
+
+        function speakText(text) {
+            if (!('speechSynthesis' in window)) {
+                showToast('お使いのブラウザは音声読み上げに対応していません');
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const cleanText = text
+                .replace(/~/g, ' something ')
+                .replace(/\.\.\./g, ' something ')
+                .replace(/\(s\)/g, 's')
+                .replace(/one's/g, 'ones')
+                .replace(/\//g, ' or ');
+
+            const utter = new SpeechSynthesisUtterance(cleanText);
+            utter.lang = 'en-US';
+            utter.rate = 0.95;
+            window.speechSynthesis.speak(utter);
+        }
+
+        // ==========================================
+        // カード操作ロジック
+        // ==========================================
+        function handleCardTap() {
+            if (state.deck.length === 0) return;
+            if (!state.isFlipped) {
+                // 1回目のタップ：裏返して意味を表示
+                state.isFlipped = true;
+                els.cardInner.classList.add('rotate-y-180');
+            } else {
+                // 2回目のタップ：次の単語へ進む
+                nextCard();
+            }
+        }
+
+        function nextCard() {
+            if (state.deck.length === 0) return;
+            state.isFlipped = false;
+            state.currentIndex = (state.currentIndex + 1) % state.deck.length;
+            renderCard();
+        }
+
+        function prevCard() {
+            if (state.deck.length === 0) return;
+            state.isFlipped = false;
+            state.currentIndex = (state.currentIndex - 1 + state.deck.length) % state.deck.length;
+            renderCard();
+        }
+
+        function markMastered(mastered) {
+            if (state.deck.length === 0) return;
+            const item = state.deck[state.currentIndex];
+            if (mastered) {
+                state.masteredIds.add(item.id);
+                showToast('「覚えた！」に記録しました');
+            } else {
+                state.masteredIds.delete(item.id);
+                showToast('復習リストに残しました');
+            }
+            saveProgress();
+
+            if (state.filterUnmastered && mastered) {
+                state.deck.splice(state.currentIndex, 1);
+                if (state.currentIndex >= state.deck.length) {
+                    state.currentIndex = 0;
+                }
+                state.isFlipped = false;
+                renderCard();
+            } else {
+                nextCard();
+            }
+        }
+
+        function shuffleDeck() {
+            if (state.deck.length <= 1) return;
+            for (let i = state.deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [state.deck[i], state.deck[j]] = [state.deck[j], state.deck[i]];
+            }
+            state.currentIndex = 0;
+            state.isFlipped = false;
+            renderCard();
+            showToast('カードをシャッフルしました');
+        }
+
+        // ==========================================
+        // 単語一覧モーダル
+        // ==========================================
+        function openListModal() {
+            els.modalCatFilter.value = state.currentCategory === 'すべて' ? 'all' : state.currentCategory;
+            els.searchInput.value = '';
+            renderModalList();
+            els.listModal.classList.remove('hidden');
+        }
+
+        function renderModalList() {
+            const q = els.searchInput.value.trim().toLowerCase();
+            const catFilter = els.modalCatFilter.value;
+
+            const items = VOCAB_DATA.filter(item => {
+                const catMatch = catFilter === 'all' || item.cat === catFilter;
+                const searchMatch = !q || item.en.toLowerCase().includes(q) || item.ja.includes(q);
+                return catMatch && searchMatch;
+            });
+
+            els.modalHitCount.textContent = `${items.length.toLocaleString()} 件ヒット（全 ${VOCAB_DATA.length.toLocaleString()} 件中）`;
+
+            if (items.length === 0) {
+                els.modalListContent.innerHTML = '<p class="text-center text-slate-400 py-8 text-sm">該当する単語・熟語が見つかりません</p>';
+                return;
+            }
+
+            // パフォーマンス維持のため最大300件まで即時描画（検索で絞り込み可能）
+            const displayItems = items.slice(0, 300);
+            let html = displayItems.map(item => {
+                const isMastered = state.masteredIds.has(item.id);
+                return `
+                    <div class="py-2.5 flex items-center justify-between gap-3 hover:bg-slate-50 px-2 rounded-lg transition">
+                        <div class="flex-grow min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-600 shrink-0">${item.cat}</span>
+                                <span class="font-bold text-slate-800 truncate">${item.en}</span>
+                            </div>
+                            <p class="text-sm text-slate-600 mt-0.5 truncate">${item.ja}</p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button onclick="speakText('${item.en.replace(/'/g, "\\'")}')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-indigo-100 text-indigo-600 flex items-center justify-center" title="発音を聞く">
+                                <i class="fa-solid fa-volume-high text-xs"></i>
+                            </button>
+                            <button onclick="toggleMasteredFromList('${item.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+                                isMastered 
+                                ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' 
+                                : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                            }">
+                                ${isMastered ? '<i class="fa-solid fa-check"></i> 習得済' : '未習得'}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if (items.length > 300) {
+                html += `<div class="py-4 text-center text-xs text-slate-500 bg-slate-50 rounded-lg mt-2">
+                    ※表示速度維持のため先頭300件を表示しています。上の検索ボックスやカテゴリーで絞り込んでください。
+                </div>`;
+            }
+
+            els.modalListContent.innerHTML = html;
+        }
+
+        window.toggleMasteredFromList = function(id) {
+            if (state.masteredIds.has(id)) {
+                state.masteredIds.delete(id);
+            } else {
+                state.masteredIds.add(id);
+            }
+            saveProgress();
+            renderModalList();
+            renderCard();
+        };
+
+        // ==========================================
+        // イベントリスナー設定
+        // ==========================================
+        function setupEventListeners() {
+            els.cardInner.addEventListener('click', (e) => {
+                if (e.target.closest('button')) return;
+                handleCardTap();
+            });
+
+            els.btnSpeakFront.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (state.deck[state.currentIndex]) speakText(state.deck[state.currentIndex].en);
+            });
+            els.btnSpeakBack.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (state.deck[state.currentIndex]) speakText(state.deck[state.currentIndex].en);
+            });
+
+            els.btnNext.addEventListener('click', nextCard);
+            els.btnPrev.addEventListener('click', prevCard);
+            els.btnMastered.addEventListener('click', () => markMastered(true));
+            els.btnUnmastered.addEventListener('click', () => markMastered(false));
+            els.btnShuffle.addEventListener('click', shuffleDeck);
+
+            // セクション選択
+            els.sectionSelect.addEventListener('change', (e) => {
+                state.currentSection = e.target.value;
+                updateDeck();
+            });
+
+            // 番号ジャンプ
+            els.btnJump.addEventListener('click', () => {
+                const num = parseInt(els.jumpInput.value, 10);
+                if (num >= 1 && num <= state.deck.length) {
+                    state.currentIndex = num - 1;
+                    state.isFlipped = false;
+                    renderCard();
+                    els.jumpInput.value = '';
+                } else {
+                    showToast(`1 〜 ${state.deck.length} の番号を入力してください`);
+                }
+            });
+
+            els.btnFilterUnmastered.addEventListener('click', () => {
+                state.filterUnmastered = !state.filterUnmastered;
+                els.btnFilterUnmastered.classList.toggle('bg-indigo-50', state.filterUnmastered);
+                els.btnFilterUnmastered.classList.toggle('border-indigo-300', state.filterUnmastered);
+                els.btnFilterUnmastered.classList.toggle('text-indigo-700', state.filterUnmastered);
+                updateDeck();
+            });
+
+            els.btnShowAll.addEventListener('click', () => {
+                state.filterUnmastered = false;
+                els.btnFilterUnmastered.classList.remove('bg-indigo-50', 'border-indigo-300', 'text-indigo-700');
+                updateDeck();
+            });
+
+            els.btnListView.addEventListener('click', openListModal);
+            els.btnCloseModal.addEventListener('click', () => els.listModal.classList.add('hidden'));
+            els.listModal.addEventListener('click', (e) => {
+                if (e.target === els.listModal) els.listModal.classList.add('hidden');
+            });
+            els.searchInput.addEventListener('input', renderModalList);
+            els.modalCatFilter.addEventListener('change', renderModalList);
+
+            els.btnResetProgress.addEventListener('click', () => els.confirmModal.classList.remove('hidden'));
+            els.btnCancelReset.addEventListener('click', () => els.confirmModal.classList.add('hidden'));
+            els.btnConfirmReset.addEventListener('click', () => {
+                state.masteredIds.clear();
+                saveProgress();
+                els.confirmModal.classList.add('hidden');
+                updateDeck();
+                showToast('学習記録をリセットしました');
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (!els.listModal.classList.contains('hidden') || !els.confirmModal.classList.contains('hidden')) return;
+                if (document.activeElement === els.jumpInput) return;
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    handleCardTap();
+                } else if (e.code === 'ArrowRight') {
+                    nextCard();
+                } else if (e.code === 'ArrowLeft') {
+                    prevCard();
+                }
+            });
+
+            let touchStartX = 0;
+            els.flashcardArea.addEventListener('touchstart', (e) => {
+                touchStartX = e.changedTouches[0].screenX;
+            }, { passive: true });
+
+            els.flashcardArea.addEventListener('touchend', (e) => {
+                const touchEndX = e.changedTouches[0].screenX;
+                const diff = touchEndX - touchStartX;
+                if (Math.abs(diff) > 50) {
+                    if (diff < 0) nextCard();
+                    else prevCard();
+                }
+            }, { passive: true });
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
